@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import SplashScreen from "./components/SplashScreen.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
-import "./App.css";
 
 function App() {
   const [showSplash, setShowSplash] = useState(true);
