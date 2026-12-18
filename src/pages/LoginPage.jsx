@@ -1,24 +1,556 @@
+import { useState, useEffect } from "react";
+
 function LoginPage() {
+  const [showPopup, setShowPopup] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowPopup(true);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <div className="login-page">
+    <div className="home-page">
       <style>{`
-        .login-page {
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+        body {
+          background-color: #0b0e14;
+          color: #ffffff;
+          font-family: "Segoe UI", Roboto, sans-serif;
+        }
+        .home-page {
+          min-height: 100vh;
+          background-color: #0b0e14;
+          padding-bottom: 70px;
+        }
+        /* Header */
+        .top-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 12px 14px;
+          background: #0f1722;
+          border-bottom: 1px solid #1e293b;
+        }
+        .logo-area {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+        .menu-icon {
+          font-size: 22px;
+          color: #94a3b8;
+        }
+        .logo-img {
+          height: 36px;
+          object-fit: contain;
+        }
+        .header-btns {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+        }
+        .btn-login-top {
+          background: linear-gradient(135deg, #059669, #10b981);
+          color: #fff;
+          border: none;
+          padding: 8px 18px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .btn-register-top {
+          background: transparent;
+          color: #eab308;
+          border: 1px solid #eab308;
+          padding: 8px 18px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .search-icon {
+          font-size: 18px;
+          color: #94a3b8;
+          margin-left: 4px;
+        }
+        /* Promo Banner */
+        .promo-banner {
+          margin: 12px 14px;
+          border-radius: 12px;
+          overflow: hidden;
+          position: relative;
+          background: linear-gradient(90deg, #1e1b4b, #3b0764);
+          padding: 18px 14px;
+          text-align: center;
+          border: 1px solid #4c1d95;
+        }
+        .promo-title {
+          color: #facc15;
+          font-size: 17px;
+          font-weight: 700;
+          margin-bottom: 6px;
+        }
+        .promo-sub {
+          color: #fbbf24;
+          font-size: 22px;
+          font-weight: 800;
+        }
+        .dots {
+          margin-top: 10px;
+          display: flex;
+          justify-content: center;
+          gap: 5px;
+        }
+        .dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #64748b;
+        }
+        .dot.active {
+          background: #facc15;
+          width: 16px;
+          border-radius: 4px;
+        }
+        /* Notice Bar */
+        .notice-bar {
+          margin: 10px 14px;
+          padding: 10px 12px;
+          background: #111827;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-left: 3px solid #eab308;
+        }
+        .notice-text {
+          font-size: 13px;
+          color: #38bdf8;
+          font-weight: 600;
+        }
+        .mail-icon {
+          color: #38bdf8;
+          font-size: 16px;
+        }
+        /* Category Tabs */
+        .category-tabs {
+          display: flex;
+          gap: 10px;
+          padding: 12px 14px;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+        .category-tabs::-webkit-scrollbar { display: none; }
+        .tab-item {
           display: flex;
           flex-direction: column;
           align-items: center;
-          justify-content: center;
-          min-height: 100vh;
-          padding: 20px;
-          text-align: center;
+          gap: 4px;
+          min-width: 64px;
+          cursor: pointer;
+          color: #94a3b8;
+          font-size: 12px;
+          padding-bottom: 6px;
+          position: relative;
         }
-        .login-page h1 {
-          color: #ffd700;
-          margin-bottom: 12px;
+        .tab-item.active {
+          color: #facc15;
+        }
+        .tab-item.active::after {
+          content: "";
+          position: absolute;
+          bottom: 0;
+          width: 34px;
+          height: 3px;
+          background: #facc15;
+          border-radius: 2px;
+        }
+        .tab-icon {
+          font-size: 22px;
+        }
+        /* Section Heading */
+        .section-title {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 14px;
+          font-size: 17px;
+          font-weight: 700;
+          color: #ffffff;
+        }
+        /* Game Grid */
+        .game-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          padding: 8px 14px;
+        }
+        .game-card {
+          background: linear-gradient(180deg, #1e293b, #0f172a);
+          border-radius: 12px;
+          overflow: hidden;
+          position: relative;
+          border: 1px solid #334155;
+          cursor: pointer;
+        }
+        .game-thumb {
+          width: 100%;
+          height: 90px;
+          object-fit: cover;
+          display: block;
+        }
+        .game-info {
+          padding: 8px 6px;
+          text-align: center;
+          background: linear-gradient(180deg, rgba(15,23,42,0.3), #0f172a);
+        }
+        .game-name {
+          font-size: 12px;
+          font-weight: 700;
+          color: #f8fafc;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .game-provider {
+          font-size: 10px;
+          color: #94a3b8;
+          margin-top: 2px;
+        }
+        .star-badge {
+          position: absolute;
+          top: 6px;
+          right: 6px;
+          background: rgba(0,0,0,0.6);
+          border-radius: 50%;
+          width: 22px;
+          height: 22px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 11px;
+          color: #cbd5e1;
+        }
+        /* Bottom Navigation */
+        .bottom-nav {
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          height: 64px;
+          background: #0f1722;
+          border-top: 1px solid #1e293b;
+          display: flex;
+          justify-content: space-around;
+          align-items: center;
+          z-index: 100;
+          padding: 0 6px;
+        }
+        .nav-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 3px;
+          color: #94a3b8;
+          font-size: 11px;
+          cursor: pointer;
+          flex: 1;
+        }
+        .nav-item.active {
+          color: #10b981;
+        }
+        .nav-icon {
+          font-size: 20px;
+        }
+        .nav-center-btn {
+          width: 52px;
+          height: 52px;
+          border-radius: 50%;
+          background: radial-gradient(circle, #10b981, #047857);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-top: -26px;
+          border: 4px solid #0b0e14;
+          color: #fff;
+          font-weight: 800;
+          font-size: 20px;
+          box-shadow: 0 0 16px rgba(16,185,129,0.6);
+          cursor: pointer;
+        }
+        /* Floating Buttons */
+        .floating-btns {
+          position: fixed;
+          right: 10px;
+          bottom: 90px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          z-index: 90;
+        }
+        .float-btn {
+          width: 46px;
+          height: 46px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 20px;
+          color: #fff;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+          cursor: pointer;
+        }
+        .float-fb { background: #1877f2; }
+        .float-tg { background: #229ed9; }
+        .float-cs { background: #3b82f6; }
+
+        /* Popup Modal */
+        .popup-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.75);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 9999;
+          padding: 20px;
+          animation: fadeIn 0.3s ease-out;
+        }
+        .popup-box {
+          width: 100%;
+          max-width: 340px;
+          background: linear-gradient(145deg, #0f2e1e, #062116);
+          border: 2px solid #eab308;
+          border-radius: 20px;
+          padding: 26px 20px 22px;
+          text-align: center;
+          box-shadow: 0 0 30px rgba(234, 179, 8, 0.4);
+          animation: popUp 0.35s ease-out;
+          position: relative;
+        }
+        .popup-icon {
+          font-size: 42px;
+          margin-bottom: 10px;
+        }
+        .popup-title {
+          color: #facc15;
+          font-size: 18px;
+          font-weight: 800;
+          line-height: 1.5;
+          margin-bottom: 18px;
+        }
+        .popup-btn-row {
+          display: flex;
+          gap: 10px;
+          justify-content: center;
+        }
+        .popup-btn-reg {
+          flex: 1;
+          background: linear-gradient(135deg, #eab308, #ca8a04);
+          color: #000;
+          border: none;
+          padding: 12px 8px;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .popup-btn-login {
+          flex: 1;
+          background: linear-gradient(135deg, #10b981, #059669);
+          color: #fff;
+          border: none;
+          padding: 12px 8px;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+        @keyframes popUp {
+          0% { transform: scale(0.7); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
         }
       `}</style>
 
-      <h1>Login Page</h1>
-      <p>এখানে লগইন পেজের ডিজাইন পরে যোগ করা হবে।</p>
+      {/* Top Header */}
+      <div className="top-bar">
+        <div className="logo-area">
+          <span className="menu-icon">☰</span>
+          <span style={{ fontWeight: 800, color: "#facc15", fontSize: "18px" }}>
+            10 Spin
+          </span>
+        </div>
+        <div className="header-btns">
+          <button className="btn-login-top">লগইন</button>
+          <button className="btn-register-top">নিবন্ধন</button>
+          <span className="search-icon">🔍</span>
+        </div>
+      </div>
+
+      {/* Promo Banner */}
+      <div className="promo-banner">
+        <div className="promo-title">সদস্য দিবস পুরস্কার</div>
+        <div className="promo-sub">প্রতি মাসে 1 - 11 - 21</div>
+        <div className="dots">
+          <span className="dot"></span>
+          <span className="dot active"></span>
+          <span className="dot"></span>
+          <span className="dot"></span>
+          <span className="dot"></span>
+        </div>
+      </div>
+
+      {/* Notice */}
+      <div className="notice-bar">
+        <span className="notice-text">🔔 10SPIN সর্বশেষ পুরস্কার 🎉</span>
+        <span className="mail-icon">✉️</span>
+      </div>
+
+      {/* Category Tabs */}
+      <div className="category-tabs">
+        <div className="tab-item active">
+          <span className="tab-icon">🔥</span>
+          <span>গরম</span>
+        </div>
+        <div className="tab-item">
+          <span className="tab-icon">🎰</span>
+          <span>স্লট</span>
+        </div>
+        <div className="tab-item">
+          <span className="tab-icon">🎣</span>
+          <span>ফিশিং</span>
+        </div>
+        <div className="tab-item">
+          <span className="tab-icon">🎥</span>
+          <span>লাইভ</span>
+        </div>
+        <div className="tab-item">
+          <span className="tab-icon">⚽</span>
+          <span>স্পোর্টস</span>
+        </div>
+        <div className="tab-item">
+          <span className="tab-icon">🎲</span>
+          <span>ই-গেম</span>
+        </div>
+      </div>
+
+      {/* Section Title */}
+      <div className="section-title">
+        <span>🔥</span>
+        <span>গরম খেলা</span>
+      </div>
+
+      {/* Game Grid (6টি নমুনা কার্ড) */}
+      <div className="game-grid">
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#7c3aed,#ec4899)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👑</div>
+          <div className="game-info">
+            <div className="game-name">সুপার এইস</div>
+            <div className="game-provider">Jili</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#991b1b,#dc2626)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>✈️</div>
+          <div className="game-info">
+            <div className="game-name">এভিয়েটর</div>
+            <div className="game-provider">Scribe</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#0e7490,#06b6d4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👸</div>
+          <div className="game-info">
+            <div className="game-name">ইনকা রাণী ২</div>
+            <div className="game-provider">FA CHAI</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#15803d,#84cc16)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💎</div>
+          <div className="game-info">
+            <div className="game-name">ফরচুন জেমস</div>
+            <div className="game-provider">Jili</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#b91c1c,#f97316)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>🥊</div>
+          <div className="game-info">
+            <div className="game-name">বক্সিং কিং</div>
+            <div className="game-provider">Jili</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#0d9488,#22c55e)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💵</div>
+          <div className="game-info">
+            <div className="game-name">মানি কামিং</div>
+            <div className="game-provider">Jili</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Floating Buttons */}
+      <div className="floating-btns">
+        <div className="float-btn float-fb">f</div>
+        <div className="float-btn float-tg">✈</div>
+        <div className="float-btn float-cs">🎧</div>
+      </div>
+
+      {/* Bottom Nav */}
+      <div className="bottom-nav">
+        <div className="nav-item active">
+          <span className="nav-icon">🏠</span>
+          <span>হোম</span>
+        </div>
+        <div className="nav-item">
+          <span className="nav-icon">🎁</span>
+          <span>প্রমোশন</span>
+        </div>
+        <div className="nav-center-btn">৳</div>
+        <div className="nav-item">
+          <span className="nav-icon">🏆</span>
+          <span>পুরস্কার</span>
+        </div>
+        <div className="nav-item">
+          <span className="nav-icon">👤</span>
+          <span>সদস্যরা</span>
+        </div>
+      </div>
+
+      {/* Popup Modal (1 সেকেন্ড পরে) */}
+      {showPopup && (
+        <div className="popup-overlay">
+          <div className="popup-box">
+            <div className="popup-icon">🎁</div>
+            <div className="popup-title">
+              প্রিয় গ্রাহক, একদম ফ্রিতে ১০ টি স্পিন পেতে এখনি রেজিস্ট্রেশন করুন!
+            </div>
+            <div className="popup-btn-row">
+              <button className="popup-btn-reg">রেজিস্টার</button>
+              <button className="popup-btn-login">লগইন</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
