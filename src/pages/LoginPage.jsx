@@ -4,13 +4,11 @@ function LoginPage() {
   const [showPopup, setShowPopup] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
 
-  // রেজিস্ট্রেশন ফর্মের তথ্য রাখার State
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [email, setEmail] = useState("");
 
-  // মেসেজ দেখানোর State
   const [errorMsg, setErrorMsg] = useState("");
   const [successPopup, setSuccessPopup] = useState(false);
 
@@ -21,49 +19,31 @@ function LoginPage() {
     return () => clearTimeout(timer);
   }, []);
 
-  // রেজিস্ট্রেশন সাবমিট করার লজিক
   const handleRegister = () => {
     setErrorMsg("");
 
-    // ১. খালি আছে কি না চেক
     if (!username || !password || !confirmPassword || !email) {
       setErrorMsg("দয়া করে সব ঘর পূরণ করুন।");
       return;
     }
 
-    // ২. পাসওয়ার্ড মিলছে কি না চেক
     if (password !== confirmPassword) {
       setErrorMsg("পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না।");
       return;
     }
 
-    // ৩. আগের ডেটাবেজ (localStorage) থেকে ইউজারদের তালিকা আনা
+    // আপাতত ইউনিক ইউজারনেম চেক বন্ধ (পরে Supabase কানেক্ট করার সময় যোগ করা হবে)
     const existingUsers = JSON.parse(localStorage.getItem("users") || "[]");
-
-    // ৪. ইউজারনেম ইউনিক কি না চেক
-    const isDuplicate = existingUsers.some(
-      (user) => user.username.toLowerCase() === username.toLowerCase()
-    );
-
-    if (isDuplicate) {
-      setErrorMsg("আপনার ইউজারনেমটি ইউনিক না, দয়া করে একটি ইউনিক ইউজারনেম বসান।");
-      return;
-    }
-
-    // ৫. নতুন ইউজার সেভ করা
     const newUser = { username, password, email };
     existingUsers.push(newUser);
     localStorage.setItem("users", JSON.stringify(existingUsers));
 
-    // ৬. সফল পপআপ দেখানো
     setSuccessPopup(true);
   };
 
-  // সংরক্ষণ করুন বাটনে চাপ দিলে
   const handleSaveSuccess = () => {
     setSuccessPopup(false);
     setShowRegister(false);
-    // ফর্ম খালি করা
     setUsername("");
     setPassword("");
     setConfirmPassword("");
@@ -71,7 +51,6 @@ function LoginPage() {
     setErrorMsg("");
   };
 
-  // বাতিল করুন বাটনে চাপ দিলে
   const handleCancelSuccess = () => {
     setSuccessPopup(false);
     setShowRegister(false);
@@ -89,7 +68,6 @@ function LoginPage() {
         body { background-color: #0b0e14; color: #ffffff; font-family: "Segoe UI", Roboto, sans-serif; }
         .home-page { min-height: 100vh; background-color: #0b0e14; padding-bottom: 70px; }
 
-        /* Header */
         .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #0f1722; border-bottom: 1px solid #1e293b; }
         .logo-area { display: flex; align-items: center; gap: 6px; }
         .menu-icon { font-size: 22px; color: #94a3b8; }
@@ -98,7 +76,6 @@ function LoginPage() {
         .btn-register-top { background: transparent; color: #eab308; border: 1px solid #eab308; padding: 8px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
         .search-icon { font-size: 18px; color: #94a3b8; margin-left: 4px; }
 
-        /* Promo Banner */
         .promo-banner { margin: 12px 14px; border-radius: 12px; overflow: hidden; position: relative; background: linear-gradient(90deg, #1e1b4b, #3b0764); padding: 18px 14px; text-align: center; border: 1px solid #4c1d95; }
         .promo-title { color: #facc15; font-size: 17px; font-weight: 700; margin-bottom: 6px; }
         .promo-sub { color: #fbbf24; font-size: 22px; font-weight: 800; }
@@ -106,12 +83,10 @@ function LoginPage() {
         .dot { width: 6px; height: 6px; border-radius: 50%; background: #64748b; }
         .dot.active { background: #facc15; width: 16px; border-radius: 4px; }
 
-        /* Notice Bar */
         .notice-bar { margin: 10px 14px; padding: 10px 12px; background: #111827; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; border-left: 3px solid #eab308; }
         .notice-text { font-size: 13px; color: #38bdf8; font-weight: 600; }
         .mail-icon { color: #38bdf8; font-size: 16px; }
 
-        /* Category Tabs */
         .category-tabs { display: flex; gap: 10px; padding: 12px 14px; overflow-x: auto; scrollbar-width: none; }
         .category-tabs::-webkit-scrollbar { display: none; }
         .tab-item { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; cursor: pointer; color: #94a3b8; font-size: 12px; padding-bottom: 6px; position: relative; }
@@ -119,7 +94,6 @@ function LoginPage() {
         .tab-item.active::after { content: ""; position: absolute; bottom: 0; width: 34px; height: 3px; background: #facc15; border-radius: 2px; }
         .tab-icon { font-size: 22px; }
 
-        /* Section Heading & Grid */
         .section-title { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 17px; font-weight: 700; }
         .game-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 8px 14px; }
         .game-card { background: linear-gradient(180deg, #1e293b, #0f172a); border-radius: 12px; overflow: hidden; position: relative; border: 1px solid #334155; cursor: pointer; }
@@ -128,21 +102,18 @@ function LoginPage() {
         .game-provider { font-size: 10px; color: #94a3b8; margin-top: 2px; }
         .star-badge { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.6); border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #cbd5e1; }
 
-        /* Bottom Navigation */
         .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #0f1722; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; align-items: center; z-index: 100; padding: 0 6px; }
         .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #94a3b8; font-size: 11px; cursor: pointer; flex: 1; }
         .nav-item.active { color: #10b981; }
         .nav-icon { font-size: 20px; }
         .nav-center-btn { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle, #10b981, #047857); display: flex; align-items: center; justify-content: center; margin-top: -26px; border: 4px solid #0b0e14; color: #fff; font-weight: 800; font-size: 20px; box-shadow: 0 0 16px rgba(16,185,129,0.6); cursor: pointer; }
 
-        /* Floating Buttons */
         .floating-btns { position: fixed; right: 10px; bottom: 90px; display: flex; flex-direction: column; gap: 10px; z-index: 90; }
         .float-btn { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.5); cursor: pointer; }
         .float-fb { background: #1877f2; }
         .float-tg { background: #229ed9; }
         .float-cs { background: #3b82f6; }
 
-        /* Popup Modal (1st Popup) */
         .popup-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; animation: fadeIn 0.3s ease-out; }
         .popup-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #eab308; border-radius: 20px; padding: 26px 20px 22px; text-align: center; box-shadow: 0 0 30px rgba(234, 179, 8, 0.4); animation: popUp 0.35s ease-out; }
         .popup-icon { font-size: 42px; margin-bottom: 10px; }
@@ -151,7 +122,6 @@ function LoginPage() {
         .popup-btn-reg { flex: 1; background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; border: none; padding: 12px 8px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; }
         .popup-btn-login { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px 8px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; }
 
-        /* Registration Form Modal */
         .form-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 16px; }
         .form-box { width: 100%; max-width: 360px; background: #0f1722; border: 1px solid #334155; border-radius: 16px; padding: 24px 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.7); }
         .form-title { color: #facc15; font-size: 20px; font-weight: 800; text-align: center; margin-bottom: 18px; }
@@ -164,7 +134,6 @@ function LoginPage() {
         .form-btn-submit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; }
         .form-btn-cancel { flex: 1; background: #475569; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
 
-        /* Success Popup */
         .success-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; border-radius: 20px; padding: 26px 20px; text-align: center; box-shadow: 0 0 30px rgba(16, 185, 129, 0.4); }
         .success-title { color: #10b981; font-size: 17px; font-weight: 800; line-height: 1.6; margin: 12px 0 20px; }
 
@@ -172,7 +141,6 @@ function LoginPage() {
         @keyframes popUp { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
       `}</style>
 
-      {/* Top Header */}
       <div className="top-bar">
         <div className="logo-area">
           <span className="menu-icon">☰</span>
@@ -185,7 +153,6 @@ function LoginPage() {
         </div>
       </div>
 
-      {/* Promo Banner */}
       <div className="promo-banner">
         <div className="promo-title">সদস্য দিবস পুরস্কার</div>
         <div className="promo-sub">প্রতি মাসে 1 - 11 - 21</div>
@@ -194,13 +161,11 @@ function LoginPage() {
         </div>
       </div>
 
-      {/* Notice */}
       <div className="notice-bar">
         <span className="notice-text">🔔 10SPIN সর্বশেষ পুরস্কার 🎉</span>
         <span className="mail-icon">✉️</span>
       </div>
 
-      {/* Category Tabs */}
       <div className="category-tabs">
         <div className="tab-item active"><span className="tab-icon">🔥</span><span>গরম</span></div>
         <div className="tab-item"><span className="tab-icon">🎰</span><span>স্লট</span></div>
@@ -212,7 +177,6 @@ function LoginPage() {
 
       <div className="section-title"><span>🔥</span><span>গরম খেলা</span></div>
 
-      {/* Game Grid */}
       <div className="game-grid">
         <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#7c3aed,#ec4899)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👑</div><div className="game-info"><div className="game-name">সুপার এইস</div><div className="game-provider">Jili</div></div></div>
         <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#991b1b,#dc2626)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>✈️</div><div className="game-info"><div className="game-name">এভিয়েটর</div><div className="game-provider">Scribe</div></div></div>
@@ -222,14 +186,12 @@ function LoginPage() {
         <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#0d9488,#22c55e)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💵</div><div className="game-info"><div className="game-name">মানি কামিং</div><div className="game-provider">Jili</div></div></div>
       </div>
 
-      {/* Floating Buttons */}
       <div className="floating-btns">
         <div className="float-btn float-fb">f</div>
         <div className="float-btn float-tg">✈</div>
         <div className="float-btn float-cs">🎧</div>
       </div>
 
-      {/* Bottom Nav */}
       <div className="bottom-nav">
         <div className="nav-item active"><span className="nav-icon">🏠</span><span>হোম</span></div>
         <div className="nav-item"><span className="nav-icon">🎁</span><span>প্রমোশন</span></div>
@@ -238,7 +200,6 @@ function LoginPage() {
         <div className="nav-item"><span className="nav-icon">👤</span><span>সদস্যরা</span></div>
       </div>
 
-      {/* 1st Popup (1 সেকেন্ড পরে) */}
       {showPopup && (
         <div className="popup-overlay">
           <div className="popup-box">
@@ -254,14 +215,13 @@ function LoginPage() {
         </div>
       )}
 
-      {/* Registration Form Modal */}
       {showRegister && (
         <div className="form-overlay">
           <div className="form-box">
             <div className="form-title">রেজিস্ট্রেশন ফর্ম</div>
 
             <div className="form-group">
-              <label className="form-label">ব্যবহারকারীর নাম (ইউনিক হতে হবে)</label>
+              <label className="form-label">ব্যবহারকারীর নাম</label>
               <input className="form-input" type="text" placeholder="ইউজারনেম লিখুন" value={username} onChange={(e) => setUsername(e.target.value)} />
             </div>
 
@@ -290,7 +250,6 @@ function LoginPage() {
         </div>
       )}
 
-      {/* Success Popup */}
       {successPopup && (
         <div className="popup-overlay">
           <div className="success-box">
