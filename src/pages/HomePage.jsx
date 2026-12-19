@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import DepositPage from "./DepositPage";
 
 const GAMES_DATA = [
   {
@@ -134,6 +135,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [showWelcomePopup, setShowWelcomePopup] = useState(false);
   const [gamePopup, setGamePopup] = useState(null);
   const [showAccountPage, setShowAccountPage] = useState(false);
+  const [showDepositPage, setShowDepositPage] = useState(false);
 
   const balance = Number(user?.balance ?? 0);
   const username = user?.username || "user";
@@ -159,8 +161,15 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const handleMenuClick = (label) => {
     if (label === "লগআউট") {
       onLogout();
+    } else if (label === "জমা রেকর্ড") {
+      setShowDepositPage(true);
     }
   };
+
+  // ============ DEPOSIT PAGE ============
+  if (showDepositPage) {
+    return <DepositPage onBack={() => setShowDepositPage(false)} />;
+  }
 
   // ============ ACCOUNT PAGE ============
   if (showAccountPage) {
@@ -178,7 +187,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             padding: 14px 16px;
             background: linear-gradient(135deg, #292524, #0c0a09);
             color: #fff;
-            position: relative;
           }
           .acc-back {
             font-size: 24px;
@@ -186,16 +194,13 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             color: #fff;
             background: none;
             border: none;
-            z-index: 2;
           }
           .acc-title {
             font-size: 17px;
             font-weight: 800;
-            z-index: 2;
           }
           .acc-topbar-spacer { width: 24px; }
 
-          /* Golden Card */
           .acc-gold-card {
             margin: -10px 14px 0;
             border-radius: 20px;
@@ -213,7 +218,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             top: 36px;
             font-size: 110px;
             opacity: 0.35;
-            filter: grayscale(0.2);
             color: #facc15;
           }
           .acc-signin-tag {
@@ -229,7 +233,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             display: flex;
             align-items: center;
             gap: 4px;
-            cursor: pointer;
           }
           .acc-profile-row {
             display: flex;
@@ -249,7 +252,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             justify-content: center;
             font-size: 36px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            overflow: hidden;
           }
           .acc-info-col { flex: 1; }
           .acc-vip-badge {
@@ -274,7 +276,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           }
           .acc-copy-icon {
             font-size: 14px;
-            cursor: pointer;
             opacity: 0.7;
           }
           .acc-join-date {
@@ -299,7 +300,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           .acc-refresh {
             font-size: 18px;
             color: #78716c;
-            cursor: pointer;
           }
           .acc-btn-row {
             display: flex;
@@ -318,10 +318,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             padding: 9px 4px;
             border-radius: 18px;
             cursor: pointer;
-            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
           }
-
-          /* Member Center */
           .acc-center-label {
             display: inline-block;
             margin: 18px 14px 10px;
@@ -332,8 +329,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             font-weight: 800;
             color: #334155;
           }
-
-          /* Menu Grid */
           .acc-menu-grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -391,12 +386,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         `}</style>
 
         <div className="acc-topbar">
-          <button
-            className="acc-back"
-            onClick={() => setShowAccountPage(false)}
-          >
-            ‹
-          </button>
+          <button className="acc-back" onClick={() => setShowAccountPage(false)}>‹</button>
           <div className="acc-title">আমার অ্যাকাউন্ট</div>
           <div className="acc-topbar-spacer"></div>
         </div>
@@ -412,9 +402,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
                 {username}
                 <span className="acc-copy-icon">📋</span>
               </div>
-              <div className="acc-join-date">
-                যোগদান করেছেন: 2026-04-05
-              </div>
+              <div className="acc-join-date">যোগদান করেছেন: 2026-04-05</div>
             </div>
           </div>
 
@@ -424,7 +412,15 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           </div>
 
           <div className="acc-btn-row">
-            <button className="acc-gold-btn">জমা দিন</button>
+            <button
+              className="acc-gold-btn"
+              onClick={() => {
+                setShowAccountPage(false);
+                setShowDepositPage(true);
+              }}
+            >
+              জমা দিন
+            </button>
             <button className="acc-gold-btn">উত্তোলন</button>
             <button className="acc-gold-btn">আমার কার্ড</button>
           </div>
@@ -762,7 +758,12 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             <span className="hp-wallet-dot"></span>
             {balance.toFixed(2)}
           </div>
-          <button className="hp-deposit-pill">ডিপোজিট</button>
+          <button
+            className="hp-deposit-pill"
+            onClick={() => setShowDepositPage(true)}
+          >
+            ডিপোজিট
+          </button>
         </div>
       </div>
 
@@ -818,7 +819,12 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         <div className="hp-nav-item">
           <span className="hp-nav-icon">🎁</span>প্রমোশন
         </div>
-        <div className="hp-nav-center">৳</div>
+        <div
+          className="hp-nav-center"
+          onClick={() => setShowDepositPage(true)}
+        >
+          ৳
+        </div>
         <div className="hp-nav-item">
           <span className="hp-nav-icon">🏆</span>পুরস্কার
         </div>
@@ -838,7 +844,15 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
               প্রিয় গ্রাহক আপনি মোট ৳ {balance.toFixed(2)} টাকা জিতেছেন। পুরস্কারের টাকা দিয়ে বেটিং করতে আপনাকে সর্বনিম্ন ৩০০ টাকা ডিপোজিট করতে হবে।
             </div>
             <div className="hp-popup-btn-row">
-              <button className="hp-popup-btn-deposit">ডিপোজিট</button>
+              <button
+                className="hp-popup-btn-deposit"
+                onClick={() => {
+                  setShowWelcomePopup(false);
+                  setShowDepositPage(true);
+                }}
+              >
+                ডিপোজিট
+              </button>
               <button
                 className="hp-popup-btn-cancel"
                 onClick={() => setShowWelcomePopup(false)}
@@ -859,7 +873,15 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
               পুরস্কারের টাকা দিয়ে গেম খেলতে আপনাকে সর্বনিম্ন ৩০০ টাকা ডিপোজিট করে গেম আনলক করতে হবে
             </div>
             <div className="hp-popup-btn-row">
-              <button className="hp-popup-btn-deposit">ডিপোজিট</button>
+              <button
+                className="hp-popup-btn-deposit"
+                onClick={() => {
+                  setGamePopup(null);
+                  setShowDepositPage(true);
+                }}
+              >
+                ডিপোজিট
+              </button>
               <button
                 className="hp-popup-btn-cancel"
                 onClick={() => setGamePopup(null)}
