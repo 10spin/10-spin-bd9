@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "../supabaseClient";
 
 const SEGMENTS = [
@@ -29,16 +29,43 @@ function generateSpinPlan() {
   return plan;
 }
 
-function SpinWheel({ user, onClose, onUserUpdated }) {
+function SpinWheel({ user, onClose, onLoginSuccess }) {
   const [spinsLeft, setSpinsLeft] = useState(user?.spins ?? 10);
   const [balance, setBalance] = useState(Number(user?.balance ?? 0));
+  const [displayBalance, setDisplayBalance] = useState(Number(user?.balance ?? 0));
   const [rotation, setRotation] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
   const [resultPopup, setResultPopup] = useState(null);
   const [spinPlan] = useState(() => generateSpinPlan());
   const [spinIndex, setSpinIndex] = useState(0);
 
+  // Login form state
+  const [showLoginForm, setShowLoginForm] = useState(false);
+  const [loginUsername, setLoginUsername] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+
   const progressPercent = ((10 - spinsLeft) / 10) * 100;
+
+  // Number count animation for balance
+  const animateBalance = (fromVal, toVal) => {
+    const duration = 900;
+    const start = performance.now();
+
+    const step = (now) => {
+      const progress = Math.min((now - start) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = fromVal + (toVal - fromVal) * eased;
+      setDisplayBalance(current);
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        setDisplayBalance(toVal);
+      }
+    };
+    requestAnimationFrame(step);
+  };
 
   const handleSpin = async () => {
     if (isSpinning || spinsLeft <= 0) return;
@@ -54,15 +81,18 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
     const extraTurns = 360 * (6 + Math.floor(Math.random() * 3));
     const currentMod = rotation % 360;
     const delta = targetAngle - currentMod;
-    const finalRotation = rotation + extraTurns + (delta < 0 ? delta + 360 : delta);
+    const finalRotation =
+      rotation + extraTurns + (delta < 0 ? delta + 360 : delta);
 
     setRotation(finalRotation);
 
     setTimeout(async () => {
+      const prevBalance = balance;
       const newBalance = balance + wonValue;
       const newSpins = spinsLeft - 1;
 
       setBalance(newBalance);
+      animateBalance(prevBalance, newBalance);
       setSpinsLeft(newSpins);
       setSpinIndex((prev) => prev + 1);
       setIsSpinning(false);
@@ -79,15 +109,40 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
       } catch (err) {
         console.error("Save error:", err);
       }
-
-      if (onUserUpdated) {
-        onUserUpdated({
-          ...user,
-          balance: newBalance,
-          spins: newSpins,
-        });
-      }
     }, 4200);
+  };
+
+  const handleLoginSubmit = async () => {
+    setLoginError("");
+    if (!loginUsername || !loginPassword) {
+      setLoginError("দয়া করে ইউজারনেম ও পাসওয়ার্ড দিন।");
+      return;
+    }
+
+    setLoginLoading(true);
+
+    try {
+      const { data, error } = await supabase
+        .from("users")
+        .select("*")
+        .eq("username", loginUsername.trim())
+        .eq("password", loginPassword)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        setLoginError("ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।");
+        setLoginLoading(false);
+        return;
+      }
+
+      setLoginLoading(false);
+      if (onLoginSuccess) onLoginSuccess(data);
+    } catch (err) {
+      setLoginError("লগইন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      setLoginLoading(false);
+    }
   };
 
   return (
@@ -102,7 +157,7 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           display: flex;
           flex-direction: column;
           align-items: center;
-          padding: 14px 12px 24px;
+          padding: 14px 12px 30px;
           overflow-y: auto;
           color: #fff;
           font-family: "Segoe UI", Roboto, sans-serif;
@@ -213,7 +268,7 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           align-items: center;
         }
 
-        /* ===== PREMIUM BURNING WHEEL STAGE ===== */
+        /* Wheel */
         .wheel-stage {
           position: relative;
           margin-top: 22px;
@@ -224,7 +279,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           justify-content: center;
         }
 
-        /* আগুনের বাইরের গ্লো */
         .fire-glow-outer {
           position: absolute;
           inset: -30px;
@@ -239,7 +293,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           animation: firePulse 1.6s infinite ease-in-out;
           z-index: 0;
         }
-
         .fire-glow-inner {
           position: absolute;
           inset: -12px;
@@ -253,8 +306,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           animation: firePulse 1.1s infinite alternate;
           z-index: 1;
         }
-
-        /* ঘূর্ণায়মান আলোর বলয় */
         .light-ring {
           position: absolute;
           inset: -6px;
@@ -262,15 +313,8 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           z-index: 2;
           background: conic-gradient(
             from 0deg,
-            #ffd700,
-            #ff8c00,
-            #ffea00,
-            #ff4500,
-            #ffd700,
-            #ff8c00,
-            #ffea00,
-            #ff4500,
-            #ffd700
+            #ffd700, #ff8c00, #ffea00, #ff4500,
+            #ffd700, #ff8c00, #ffea00, #ff4500, #ffd700
           );
           animation: ringRotate 4s linear infinite;
           box-shadow:
@@ -280,7 +324,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           filter: blur(0.6px);
         }
 
-        /* সোনালি ফ্রেম */
         .wheel-outer-ring {
           position: relative;
           width: 100%;
@@ -294,7 +337,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           z-index: 3;
         }
 
-        /* ফ্রেমের ওপর ছোট ছোট জ্বলন্ত বাল্ব */
         .bulb {
           position: absolute;
           width: 10px;
@@ -304,7 +346,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           box-shadow: 0 0 10px #ffd700, 0 0 18px #ff7b00;
           top: 50%;
           left: 50%;
-          transform-origin: 0 0;
           animation: bulbBlink 1s infinite alternate;
           z-index: 4;
         }
@@ -342,21 +383,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           box-shadow: inset 0 0 25px rgba(255, 140, 0, 0.35);
         }
 
-        /* সেগমেন্টের মাঝের আলোর রেখা */
-        .wheel-disc::before {
-          content: "";
-          position: absolute;
-          inset: 0;
-          border-radius: 50%;
-          background: repeating-conic-gradient(
-            from -22.5deg,
-            rgba(255, 180, 0, 0.25) 0deg 1deg,
-            transparent 1deg 45deg
-          );
-          pointer-events: none;
-          z-index: 2;
-        }
-
         .segment-label {
           position: absolute;
           top: 50%;
@@ -370,10 +396,8 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           color: #9a3412;
           text-shadow: 0 1px 0 rgba(255,255,255,0.8);
           pointer-events: none;
-          z-index: 3;
         }
 
-        /* সেন্টার বাটন */
         .wheel-center {
           position: absolute;
           width: 72px;
@@ -409,8 +433,36 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           filter: drop-shadow(0 0 6px rgba(255,0,0,0.8));
         }
 
+        /* Total balance box */
+        .total-balance-box {
+          margin-top: 18px;
+          width: 250px;
+          padding: 12px 18px;
+          border-radius: 14px;
+          background: linear-gradient(145deg, #2a1c04, #120a02);
+          border: 2px solid #facc15;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          box-shadow: 0 0 22px rgba(250, 204, 21, 0.35);
+        }
+        .total-balance-box.bump {
+          animation: balanceBump 0.6s ease;
+        }
+        .total-balance-label {
+          font-size: 13px;
+          color: #fde68a;
+          font-weight: 700;
+        }
+        .total-balance-value {
+          font-size: 20px;
+          font-weight: 900;
+          color: #facc15;
+          text-shadow: 0 0 10px rgba(250, 204, 21, 0.6);
+        }
+
         .claim-btn {
-          margin-top: 22px;
+          margin-top: 16px;
           width: 230px;
           padding: 13px 18px;
           border-radius: 28px;
@@ -425,6 +477,12 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
         .claim-btn:disabled {
           opacity: 0.65;
           cursor: not-allowed;
+        }
+        .claim-btn.login-btn {
+          background: linear-gradient(180deg, #34d399, #059669);
+          color: #ffffff;
+          border-color: #a7f3d0;
+          box-shadow: 0 4px 24px rgba(16, 185, 129, 0.65);
         }
 
         .progress-wrap {
@@ -515,7 +573,88 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           cursor: pointer;
         }
 
-        /* Animations */
+        /* Login Form inside Wheel */
+        .login-form-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0,0,0,0.88);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 26000;
+          padding: 16px;
+        }
+        .login-form-box {
+          width: 100%;
+          max-width: 350px;
+          background: #0f1722;
+          border: 1px solid #334155;
+          border-radius: 16px;
+          padding: 24px 18px;
+          box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        }
+        .login-form-title {
+          color: #facc15;
+          font-size: 20px;
+          font-weight: 800;
+          text-align: center;
+          margin-bottom: 18px;
+        }
+        .login-group { margin-bottom: 12px; }
+        .login-label {
+          display: block;
+          color: #cbd5e1;
+          font-size: 13px;
+          margin-bottom: 5px;
+          font-weight: 600;
+        }
+        .login-input {
+          width: 100%;
+          padding: 11px 12px;
+          background: #1e293b;
+          border: 1px solid #475569;
+          border-radius: 8px;
+          color: #fff;
+          font-size: 14px;
+          outline: none;
+        }
+        .login-input:focus { border-color: #eab308; }
+        .login-error {
+          color: #ef4444;
+          font-size: 13px;
+          text-align: center;
+          margin: 8px 0;
+          font-weight: 600;
+        }
+        .login-btn-row {
+          display: flex;
+          gap: 10px;
+          margin-top: 16px;
+        }
+        .login-btn-submit {
+          flex: 1;
+          background: linear-gradient(135deg, #10b981, #059669);
+          color: #fff;
+          border: none;
+          padding: 12px;
+          border-radius: 10px;
+          font-size: 15px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .login-btn-submit:disabled { opacity: 0.7; }
+        .login-btn-cancel {
+          flex: 1;
+          background: #475569;
+          color: #fff;
+          border: none;
+          padding: 12px;
+          border-radius: 10px;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
         @keyframes firePulse {
           0%, 100% { transform: scale(1); opacity: 0.85; }
           50% { transform: scale(1.08); opacity: 1; }
@@ -531,6 +670,11 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
         @keyframes centerPulse {
           0%, 100% { transform: scale(1); }
           50% { transform: scale(1.06); }
+        }
+        @keyframes balanceBump {
+          0% { transform: scale(1); }
+          40% { transform: scale(1.1); box-shadow: 0 0 32px rgba(250, 204, 21, 0.85); }
+          100% { transform: scale(1); }
         }
       `}</style>
 
@@ -613,17 +757,29 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
         </div>
       </div>
 
-      <button
-        className="claim-btn"
-        onClick={handleSpin}
-        disabled={isSpinning || spinsLeft <= 0}
-      >
-        {isSpinning
-          ? "ঘুরছে..."
-          : spinsLeft > 0
-          ? `স্পিন করুন ${spinsLeft}`
-          : "স্পিন সম্পন্ন"}
-      </button>
+      {/* Total Balance Box */}
+      <div className={`total-balance-box ${resultPopup !== null ? "bump" : ""}`}>
+        <span className="total-balance-label">মোট জেতা টাকা</span>
+        <span className="total-balance-value">৳ {displayBalance.toFixed(2)}</span>
+      </div>
+
+      {/* Spin or Login Button */}
+      {spinsLeft > 0 ? (
+        <button
+          className="claim-btn"
+          onClick={handleSpin}
+          disabled={isSpinning}
+        >
+          {isSpinning ? "ঘুরছে..." : `স্পিন করুন ${spinsLeft}`}
+        </button>
+      ) : (
+        <button
+          className="claim-btn login-btn"
+          onClick={() => setShowLoginForm(true)}
+        >
+          লগইন করুন
+        </button>
+      )}
 
       <div className="progress-wrap">
         <div className="progress-fill" style={{ width: `${progressPercent}%` }}></div>
@@ -646,6 +802,58 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
             <button className="win-btn" onClick={() => setResultPopup(null)}>
               ঠিক আছে
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Login Form */}
+      {showLoginForm && (
+        <div className="login-form-overlay">
+          <div className="login-form-box">
+            <div className="login-form-title">লগইন করুন</div>
+
+            <div className="login-group">
+              <label className="login-label">ইউজারনেম</label>
+              <input
+                className="login-input"
+                type="text"
+                placeholder="ইউজারনেম লিখুন"
+                value={loginUsername}
+                onChange={(e) => setLoginUsername(e.target.value)}
+              />
+            </div>
+
+            <div className="login-group">
+              <label className="login-label">পাসওয়ার্ড</label>
+              <input
+                className="login-input"
+                type="password"
+                placeholder="পাসওয়ার্ড লিখুন"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+              />
+            </div>
+
+            {loginError && <div className="login-error">{loginError}</div>}
+
+            <div className="login-btn-row">
+              <button
+                className="login-btn-submit"
+                onClick={handleLoginSubmit}
+                disabled={loginLoading}
+              >
+                {loginLoading ? "অপেক্ষা..." : "লগইন"}
+              </button>
+              <button
+                className="login-btn-cancel"
+                onClick={() => {
+                  setShowLoginForm(false);
+                  setLoginError("");
+                }}
+              >
+                বাতিল
+              </button>
+            </div>
           </div>
         </div>
       )}
