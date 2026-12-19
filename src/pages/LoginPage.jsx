@@ -36,46 +36,54 @@ function LoginPage() {
 
     setLoading(true);
 
-    const { data: usernameCheck } = await supabase
-      .from("users")
-      .select("username")
-      .eq("username", username)
-      .maybeSingle();
+    try {
+      // ১. ইউজারনেম চেক
+      const { data: usernameCheck } = await supabase
+        .from("users")
+        .select("username")
+        .eq("username", username)
+        .maybeSingle();
 
-    if (usernameCheck) {
-      setErrorMsg("আপনার ইউজারনেমটি ইউনিক না, দয়া করে একটি ইউনিক ইউজারনেম বসান।");
+      if (usernameCheck) {
+        setErrorMsg("আপনার ইউজারনেমটি ইউনিক না, দয়া করে একটি ইউনিক ইউজারনেম বসান।");
+        setLoading(false);
+        return;
+      }
+
+      // ২. ইমেইল চেক
+      const { data: emailCheck } = await supabase
+        .from("users")
+        .select("email")
+        .eq("email", email)
+        .maybeSingle();
+
+      if (emailCheck) {
+        setErrorMsg("এই ইমেইলটি ইতিমধ্যে রেজিস্টার্ড। দয়া করে অন্য ইমেইল ব্যবহার করুন।");
+        setLoading(false);
+        return;
+      }
+
+      // ৩. নতুন ইউজার সেভ
+      const { error: insertError } = await supabase.from("users").insert([
+        {
+          username: username,
+          email: email,
+          password: password,
+        },
+      ]);
+
+      if (insertError) {
+        setErrorMsg("রেজিস্ট্রেশন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
+        setLoading(false);
+        return;
+      }
+
       setLoading(false);
-      return;
-    }
-
-    const { data: emailCheck } = await supabase
-      .from("users")
-      .select("email")
-      .eq("email", email)
-      .maybeSingle();
-
-    if (emailCheck) {
-      setErrorMsg("এই ইমেইলটি ইতিমধ্যে রেজিস্টার্ড। দয়া করে অন্য ইমেইল ব্যবহার করুন।");
+      setSuccessPopup(true);
+    } catch (err) {
       setLoading(false);
-      return;
+      setErrorMsg("ইন্টারনেট বা সার্ভার সমস্যা হয়েছে। আবার চেষ্টা করুন।");
     }
-
-    const { error: insertError } = await supabase.from("users").insert([
-      {
-        username: username,
-        email: email,
-        password: password,
-      },
-    ]);
-
-    if (insertError) {
-      setErrorMsg("রেজিস্ট্রেশন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
-      setLoading(false);
-      return;
-    }
-
-    setLoading(false);
-    setSuccessPopup(true);
   };
 
   const handleSaveSuccess = () => {
@@ -168,15 +176,27 @@ function LoginPage() {
         .form-input:focus { border-color: #eab308; }
         .form-error { color: #ef4444; font-size: 13px; text-align: center; margin: 10px 0; font-weight: 600; }
         .form-btn-row { display: flex; gap: 10px; margin-top: 16px; }
-        .form-btn-submit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; }
-        .form-btn-submit:disabled { opacity: 0.6; }
+        .form-btn-submit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .form-btn-submit:disabled { opacity: 0.7; cursor: not-allowed; }
         .form-btn-cancel { flex: 1; background: #475569; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+
+        /* Button Spinner */
+        .btn-spinner {
+          width: 18px;
+          height: 18px;
+          border: 3px solid rgba(255,255,255,0.35);
+          border-top-color: #ffffff;
+          border-radius: 50%;
+          animation: spin 0.7s linear infinite;
+          display: inline-block;
+        }
 
         .success-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; border-radius: 20px; padding: 26px 20px; text-align: center; box-shadow: 0 0 30px rgba(16, 185, 129, 0.4); }
         .success-title { color: #10b981; font-size: 17px; font-weight: 800; line-height: 1.6; margin: 12px 0 20px; }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes popUp { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>
 
       <div className="top-bar">
@@ -282,7 +302,14 @@ function LoginPage() {
 
             <div className="form-btn-row">
               <button className="form-btn-submit" onClick={handleRegister} disabled={loading}>
-                {loading ? "অপেক্ষা করুন..." : "কনফার্ম করুন"}
+                {loading ? (
+                  <>
+                    <span className="btn-spinner"></span>
+                    <span>চেক করা হচ্ছে...</span>
+                  </>
+                ) : (
+                  "কনফার্ম করুন"
+                )}
               </button>
               <button className="form-btn-cancel" onClick={() => { setShowRegister(false); setErrorMsg(""); }}>বাতিল</button>
             </div>
