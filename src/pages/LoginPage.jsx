@@ -8,12 +8,10 @@ function LoginPage() {
   const [showRegister, setShowRegister] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
-  // Registration states
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // Login states
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
@@ -27,6 +25,7 @@ function LoginPage() {
   const [registeredUser, setRegisteredUser] = useState(null);
   const [showWheel, setShowWheel] = useState(false);
   const [loggedInUser, setLoggedInUser] = useState(null);
+  const [showWelcomeOnLoad, setShowWelcomeOnLoad] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -135,8 +134,8 @@ function LoginPage() {
     setResultPopup(false);
   };
 
-  // ================= LOGIN =================
-  const handleLoginSubmit = async () => {
+  // ================= MANUAL LOGIN (পপআপ ছাড়া) =================
+  const handleManualLoginSubmit = async () => {
     setLoginError("");
     if (!loginUsername || !loginPassword) {
       setLoginError("দয়া করে ইউজারনেম ও পাসওয়ার্ড দিন।");
@@ -165,11 +164,19 @@ function LoginPage() {
       setShowLoginModal(false);
       setLoginUsername("");
       setLoginPassword("");
+      setShowWelcomeOnLoad(false);
       setLoggedInUser(data);
     } catch (err) {
       setLoginError("লগইন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
       setLoginLoading(false);
     }
+  };
+
+  // ================= WHEEL LOGIN (প্রথমবার পপআপসহ) =================
+  const handleWheelLoginSuccess = (userData) => {
+    setShowWheel(false);
+    setShowWelcomeOnLoad(true);
+    setLoggedInUser(userData);
   };
 
   return (
@@ -268,7 +275,11 @@ function LoginPage() {
       {loggedInUser ? (
         <HomePage
           user={loggedInUser}
-          onLogout={() => setLoggedInUser(null)}
+          showWelcomeOnLoad={showWelcomeOnLoad}
+          onLogout={() => {
+            setLoggedInUser(null);
+            setShowWelcomeOnLoad(false);
+          }}
         />
       ) : (
         <>
@@ -379,7 +390,6 @@ function LoginPage() {
             </div>
           )}
 
-          {/* Registration Form */}
           {showRegister && (
             <div className="form-overlay">
               <div className="form-box">
@@ -448,7 +458,6 @@ function LoginPage() {
             </div>
           )}
 
-          {/* Login Form Modal */}
           {showLoginModal && (
             <div className="form-overlay">
               <div className="form-box">
@@ -481,7 +490,7 @@ function LoginPage() {
                 <div className="form-btn-row">
                   <button
                     className="form-btn-submit"
-                    onClick={handleLoginSubmit}
+                    onClick={handleManualLoginSubmit}
                     disabled={loginLoading}
                   >
                     {loginLoading ? (
@@ -542,10 +551,7 @@ function LoginPage() {
             <SpinWheel
               user={registeredUser}
               onClose={() => setShowWheel(false)}
-              onLoginSuccess={(userData) => {
-                setShowWheel(false);
-                setLoggedInUser(userData);
-              }}
+              onLoginSuccess={handleWheelLoginSuccess}
             />
           )}
         </>
