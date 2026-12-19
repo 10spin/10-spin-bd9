@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { supabase } from "../supabaseClient";
 
 const SEGMENTS = [
@@ -14,20 +14,14 @@ const SEGMENTS = [
 
 function generateSpinPlan() {
   const tier = Math.floor(Math.random() * 3);
-
   let plan;
   if (tier === 0) {
-    // ~৫০০-৬০০ টাকা
     plan = [500, 25, 8, 7, 5, 5, 3, 3, 8, 25];
   } else if (tier === 1) {
-    // ~৮০০ টাকা
     plan = [500, 200, 100, 8, 8, 7, 5, 5, 3, 3];
   } else {
-    // ~১০০০+ টাকা
     plan = [500, 200, 200, 100, 25, 8, 8, 7, 5, 3];
   }
-
-  // সাফল শাফল
   for (let i = plan.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [plan[i], plan[j]] = [plan[j], plan[i]];
@@ -55,7 +49,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
     const segmentIndex = SEGMENTS.findIndex((s) => s.value === wonValue);
     const safeIndex = segmentIndex === -1 ? 0 : segmentIndex;
 
-    // পয়েন্টার উপরে (12 টা) ধরে হিসাব
     const segmentAngle = 45;
     const targetAngle = 360 - safeIndex * segmentAngle;
     const extraTurns = 360 * (6 + Math.floor(Math.random() * 3));
@@ -131,7 +124,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           z-index: 10;
         }
 
-        /* Crown + Ribbon */
         .prize-crown-wrap {
           margin-top: 6px;
           display: flex;
@@ -143,7 +135,7 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           font-size: 46px;
           line-height: 1;
           margin-bottom: -14px;
-          filter: drop-shadow(0 0 10px rgba(255, 180, 0, 0.8));
+          filter: drop-shadow(0 0 12px rgba(255, 180, 0, 0.9));
           z-index: 2;
         }
         .prize-ribbon {
@@ -153,10 +145,9 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           font-weight: 800;
           border-radius: 6px;
           border: 1px solid #ffd166;
-          box-shadow: 0 4px 16px rgba(255, 0, 0, 0.5);
+          box-shadow: 0 4px 18px rgba(255, 60, 0, 0.6);
         }
 
-        /* Ticket Box */
         .ticket-box {
           margin-top: 14px;
           width: 96px;
@@ -172,7 +163,7 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           font-weight: 700;
           color: #facc15;
           padding: 4px;
-          box-shadow: 0 0 18px rgba(168, 85, 247, 0.45);
+          box-shadow: 0 0 20px rgba(168, 85, 247, 0.55);
         }
         .ticket-title {
           margin-top: 10px;
@@ -182,7 +173,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           text-align: center;
         }
 
-        /* Timer */
         .timer-row {
           margin-top: 14px;
           display: flex;
@@ -223,39 +213,111 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           align-items: center;
         }
 
-        /* Wheel Area */
+        /* ===== PREMIUM BURNING WHEEL STAGE ===== */
         .wheel-stage {
           position: relative;
-          margin-top: 18px;
-          width: 310px;
-          height: 310px;
+          margin-top: 22px;
+          width: 330px;
+          height: 330px;
           display: flex;
           align-items: center;
           justify-content: center;
         }
-        .wheel-glow {
+
+        /* আগুনের বাইরের গ্লো */
+        .fire-glow-outer {
           position: absolute;
-          inset: -16px;
+          inset: -30px;
           border-radius: 50%;
-          background: radial-gradient(circle, rgba(255,190,0,0.35) 0%, rgba(255,120,0,0.08) 55%, transparent 72%);
-          animation: glowPulse 2s infinite ease-in-out;
+          background: radial-gradient(circle,
+            rgba(255, 200, 40, 0.55) 0%,
+            rgba(255, 120, 0, 0.45) 35%,
+            rgba(255, 40, 0, 0.25) 55%,
+            transparent 72%
+          );
+          filter: blur(6px);
+          animation: firePulse 1.6s infinite ease-in-out;
+          z-index: 0;
         }
+
+        .fire-glow-inner {
+          position: absolute;
+          inset: -12px;
+          border-radius: 50%;
+          background: radial-gradient(circle,
+            rgba(255, 240, 150, 0.75) 0%,
+            rgba(255, 170, 0, 0.5) 45%,
+            transparent 70%
+          );
+          filter: blur(3px);
+          animation: firePulse 1.1s infinite alternate;
+          z-index: 1;
+        }
+
+        /* ঘূর্ণায়মান আলোর বলয় */
+        .light-ring {
+          position: absolute;
+          inset: -6px;
+          border-radius: 50%;
+          z-index: 2;
+          background: conic-gradient(
+            from 0deg,
+            #ffd700,
+            #ff8c00,
+            #ffea00,
+            #ff4500,
+            #ffd700,
+            #ff8c00,
+            #ffea00,
+            #ff4500,
+            #ffd700
+          );
+          animation: ringRotate 4s linear infinite;
+          box-shadow:
+            0 0 20px rgba(255, 215, 0, 0.9),
+            0 0 45px rgba(255, 120, 0, 0.75),
+            0 0 75px rgba(255, 60, 0, 0.55);
+          filter: blur(0.6px);
+        }
+
+        /* সোনালি ফ্রেম */
         .wheel-outer-ring {
-          position: absolute;
-          inset: 0;
+          position: relative;
+          width: 100%;
+          height: 100%;
           border-radius: 50%;
-          background: conic-gradient(#ffb703, #fb8500, #ffd166, #f77f00, #ffb703);
-          padding: 12px;
-          box-shadow: 0 0 28px rgba(255, 183, 3, 0.75);
-          animation: ringSpinLight 6s linear infinite;
+          padding: 14px;
+          background: linear-gradient(145deg, #fff3b0, #d97706 45%, #92400e 75%, #fbbf24 100%);
+          box-shadow:
+            inset 0 0 18px rgba(0,0,0,0.5),
+            0 0 22px rgba(255, 200, 0, 0.8);
+          z-index: 3;
         }
+
+        /* ফ্রেমের ওপর ছোট ছোট জ্বলন্ত বাল্ব */
+        .bulb {
+          position: absolute;
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: radial-gradient(circle, #fffbe0, #ffd700 50%, #ff7b00 100%);
+          box-shadow: 0 0 10px #ffd700, 0 0 18px #ff7b00;
+          top: 50%;
+          left: 50%;
+          transform-origin: 0 0;
+          animation: bulbBlink 1s infinite alternate;
+          z-index: 4;
+        }
+
         .wheel-inner-ring {
           width: 100%;
           height: 100%;
           border-radius: 50%;
           background: #fff3d1;
           padding: 6px;
-          box-shadow: inset 0 0 12px rgba(180, 83, 9, 0.4);
+          box-shadow: inset 0 0 20px rgba(180, 83, 9, 0.55);
+          position: relative;
+          z-index: 3;
         }
 
         .wheel-disc {
@@ -277,59 +339,80 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           );
           transition: transform 4.2s cubic-bezier(0.17, 0.67, 0.12, 0.99);
           transform: rotate(${rotation}deg);
+          box-shadow: inset 0 0 25px rgba(255, 140, 0, 0.35);
+        }
+
+        /* সেগমেন্টের মাঝের আলোর রেখা */
+        .wheel-disc::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: 50%;
+          background: repeating-conic-gradient(
+            from -22.5deg,
+            rgba(255, 180, 0, 0.25) 0deg 1deg,
+            transparent 1deg 45deg
+          );
+          pointer-events: none;
+          z-index: 2;
         }
 
         .segment-label {
           position: absolute;
           top: 50%;
           left: 50%;
-          width: 70px;
-          margin-left: -35px;
-          margin-top: -14px;
+          width: 76px;
+          margin-left: -38px;
+          margin-top: -15px;
           text-align: center;
-          font-size: 13px;
-          font-weight: 800;
+          font-size: 14px;
+          font-weight: 900;
           color: #9a3412;
+          text-shadow: 0 1px 0 rgba(255,255,255,0.8);
           pointer-events: none;
+          z-index: 3;
         }
 
-        /* Center Pointer + GO */
+        /* সেন্টার বাটন */
         .wheel-center {
           position: absolute;
-          width: 68px;
-          height: 68px;
+          width: 72px;
+          height: 72px;
           border-radius: 50%;
-          background: radial-gradient(circle, #fff3b0, #f59e0b 65%, #dc2626 100%);
+          background: radial-gradient(circle, #fffbe0, #fbbf24 55%, #dc2626 100%);
           border: 3px solid #fef08a;
           display: flex;
           align-items: center;
           justify-content: center;
-          box-shadow: 0 0 18px rgba(239, 68, 68, 0.8);
-          z-index: 5;
+          box-shadow:
+            0 0 22px rgba(255, 100, 0, 0.95),
+            0 0 45px rgba(255, 215, 0, 0.65),
+            inset 0 0 10px rgba(255,255,255,0.6);
+          z-index: 6;
           cursor: pointer;
+          animation: centerPulse 1.4s infinite ease-in-out;
         }
         .wheel-center-text {
-          font-size: 17px;
+          font-size: 18px;
           font-weight: 900;
           color: #dc2626;
           letter-spacing: 1px;
         }
         .center-pointer {
           position: absolute;
-          top: -18px;
+          top: -20px;
           width: 0;
           height: 0;
-          border-left: 9px solid transparent;
-          border-right: 9px solid transparent;
-          border-bottom: 20px solid #ef4444;
-          filter: drop-shadow(0 0 4px rgba(0,0,0,0.5));
+          border-left: 10px solid transparent;
+          border-right: 10px solid transparent;
+          border-bottom: 22px solid #ef4444;
+          filter: drop-shadow(0 0 6px rgba(255,0,0,0.8));
         }
 
-        /* Spin Button */
         .claim-btn {
-          margin-top: 18px;
+          margin-top: 22px;
           width: 230px;
-          padding: 12px 18px;
+          padding: 13px 18px;
           border-radius: 28px;
           border: 2px solid #fff3b0;
           background: linear-gradient(180deg, #fde68a, #f59e0b);
@@ -337,14 +420,13 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           font-size: 17px;
           font-weight: 900;
           cursor: pointer;
-          box-shadow: 0 4px 20px rgba(245, 158, 11, 0.55);
+          box-shadow: 0 4px 24px rgba(245, 158, 11, 0.65);
         }
         .claim-btn:disabled {
           opacity: 0.65;
           cursor: not-allowed;
         }
 
-        /* Progress Bar */
         .progress-wrap {
           margin-top: 14px;
           width: 92%;
@@ -373,7 +455,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           text-shadow: 0 1px 2px #000;
         }
 
-        /* Leaderboard */
         .leaderboard {
           margin-top: 14px;
           width: 92%;
@@ -382,7 +463,7 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           border: 2px solid #b45309;
           border-radius: 14px;
           padding: 14px 16px;
-          box-shadow: 0 0 20px rgba(180, 83, 9, 0.35);
+          box-shadow: 0 0 22px rgba(180, 83, 9, 0.4);
         }
         .leader-row {
           display: flex;
@@ -395,7 +476,6 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
         }
         .leader-row:last-child { border-bottom: none; }
 
-        /* Result Popup */
         .win-overlay {
           position: fixed;
           inset: 0;
@@ -435,13 +515,22 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
           cursor: pointer;
         }
 
-        @keyframes glowPulse {
+        /* Animations */
+        @keyframes firePulse {
           0%, 100% { transform: scale(1); opacity: 0.85; }
-          50% { transform: scale(1.06); opacity: 1; }
+          50% { transform: scale(1.08); opacity: 1; }
         }
-        @keyframes ringSpinLight {
-          from { filter: hue-rotate(0deg); }
-          to { filter: hue-rotate(25deg); }
+        @keyframes ringRotate {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        @keyframes bulbBlink {
+          0% { opacity: 0.5; box-shadow: 0 0 6px #ffd700; }
+          100% { opacity: 1; box-shadow: 0 0 14px #ffd700, 0 0 24px #ff7b00; }
+        }
+        @keyframes centerPulse {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.06); }
         }
       `}</style>
 
@@ -474,8 +563,30 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
       </div>
 
       <div className="wheel-stage">
-        <div className="wheel-glow"></div>
+        <div className="fire-glow-outer"></div>
+        <div className="fire-glow-inner"></div>
+        <div className="light-ring"></div>
+
         <div className="wheel-outer-ring">
+          {[...Array(12)].map((_, i) => {
+            const angle = (i * 360) / 12;
+            const rad = (angle * Math.PI) / 180;
+            const r = 152;
+            const x = Math.cos(rad) * r + 165;
+            const y = Math.sin(rad) * r + 165;
+            return (
+              <span
+                key={i}
+                className="bulb"
+                style={{
+                  left: `${x}px`,
+                  top: `${y}px`,
+                  animationDelay: `${(i % 3) * 0.3}s`,
+                }}
+              ></span>
+            );
+          })}
+
           <div className="wheel-inner-ring">
             <div className="wheel-disc">
               {SEGMENTS.map((seg, idx) => {
@@ -485,7 +596,7 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
                     key={idx}
                     className="segment-label"
                     style={{
-                      transform: `rotate(${angle}deg) translateY(-108px) rotate(${-angle}deg)`,
+                      transform: `rotate(${angle}deg) translateY(-112px) rotate(${-angle}deg)`,
                     }}
                   >
                     {seg.label}
@@ -515,26 +626,14 @@ function SpinWheel({ user, onClose, onUserUpdated }) {
       </button>
 
       <div className="progress-wrap">
-        <div
-          className="progress-fill"
-          style={{ width: `${progressPercent}%` }}
-        ></div>
+        <div className="progress-fill" style={{ width: `${progressPercent}%` }}></div>
         <div className="progress-text">{progressPercent.toFixed(2)}%</div>
       </div>
 
       <div className="leaderboard">
-        <div className="leader-row">
-          <span>16*******0</span>
-          <span>৳ 8.00</span>
-        </div>
-        <div className="leader-row">
-          <span>19*******4</span>
-          <span>৳ 3.00</span>
-        </div>
-        <div className="leader-row">
-          <span>17*******4</span>
-          <span>৳ 3.00</span>
-        </div>
+        <div className="leader-row"><span>16*******0</span><span>৳ 8.00</span></div>
+        <div className="leader-row"><span>19*******4</span><span>৳ 3.00</span></div>
+        <div className="leader-row"><span>17*******4</span><span>৳ 3.00</span></div>
       </div>
 
       {resultPopup !== null && (
