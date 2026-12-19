@@ -112,14 +112,32 @@ const CATEGORIES = [
   { id: "poker", label: "পোকার", icon: "🃏" },
 ];
 
+const ACCOUNT_MENU = [
+  { icon: "🏆", label: "আমার পুরস্কার", badge: "3" },
+  { icon: "✳️", label: "বাজির ইতিহাস" },
+  { icon: "📄", label: "লাভ এবং লস" },
+  { icon: "📋", label: "জমা রেকর্ড" },
+  { icon: "📥", label: "উত্তোলন রেকর্ড" },
+  { icon: "🕒", label: "লেনদেনের ইতিহাস" },
+  { icon: "👤", label: "আমার অ্যাকাউন্ট" },
+  { icon: "🛡️", label: "সুরক্ষা কেন্দ্র" },
+  { icon: "👥", label: "বন্ধুদের আমন্ত্রণ জানান" },
+  { icon: "🎁", label: "মিশন", badge: "1" },
+  { icon: "✉️", label: "মেইল", badge: "9" },
+  { icon: "💬", label: "পরামর্শ" },
+  { icon: "🎧", label: "কাস্টমার সার্ভিস" },
+  { icon: "➡️", label: "লগআউট" },
+];
+
 function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [activeTab, setActiveTab] = useState("hot");
   const [showWelcomePopup, setShowWelcomePopup] = useState(false);
   const [gamePopup, setGamePopup] = useState(null);
+  const [showAccountPage, setShowAccountPage] = useState(false);
 
   const balance = Number(user?.balance ?? 0);
+  const username = user?.username || "user";
 
-  // প্রথমবার স্পিন শেষে লগইন করলে পপআপ দেখাবে
   useEffect(() => {
     if (showWelcomeOnLoad) {
       setShowWelcomePopup(true);
@@ -138,6 +156,300 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     setGamePopup(gameName);
   };
 
+  const handleMenuClick = (label) => {
+    if (label === "লগআউট") {
+      onLogout();
+    }
+  };
+
+  // ============ ACCOUNT PAGE ============
+  if (showAccountPage) {
+    return (
+      <div className="acc-root">
+        <style>{`
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { background-color: #f1f5f9; color: #0f172a; font-family: "Segoe UI", Roboto, sans-serif; }
+          .acc-root { min-height: 100vh; background: #f1f5f9; padding-bottom: 30px; }
+
+          .acc-topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: linear-gradient(135deg, #292524, #0c0a09);
+            color: #fff;
+            position: relative;
+          }
+          .acc-back {
+            font-size: 24px;
+            cursor: pointer;
+            color: #fff;
+            background: none;
+            border: none;
+            z-index: 2;
+          }
+          .acc-title {
+            font-size: 17px;
+            font-weight: 800;
+            z-index: 2;
+          }
+          .acc-topbar-spacer { width: 24px; }
+
+          /* Golden Card */
+          .acc-gold-card {
+            margin: -10px 14px 0;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #fde68a 0%, #f5d06f 45%, #d4a017 100%);
+            padding: 18px 16px 16px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 22px rgba(212, 160, 23, 0.45);
+            color: #3b2f0b;
+          }
+          .acc-gold-card::after {
+            content: "⭐";
+            position: absolute;
+            right: -6px;
+            top: 36px;
+            font-size: 110px;
+            opacity: 0.35;
+            filter: grayscale(0.2);
+            color: #facc15;
+          }
+          .acc-signin-tag {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 5px 12px;
+            border-bottom-left-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+          }
+          .acc-profile-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+            z-index: 2;
+          }
+          .acc-avatar {
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            background: linear-gradient(135deg, #fbcfe8, #e9d5ff);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            overflow: hidden;
+          }
+          .acc-info-col { flex: 1; }
+          .acc-vip-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: linear-gradient(135deg, #475569, #1e293b);
+            color: #fde68a;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 14px;
+            margin-bottom: 6px;
+          }
+          .acc-username-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 19px;
+            font-weight: 900;
+            color: #1c1917;
+          }
+          .acc-copy-icon {
+            font-size: 14px;
+            cursor: pointer;
+            opacity: 0.7;
+          }
+          .acc-join-date {
+            font-size: 11px;
+            font-weight: 700;
+            color: #57534e;
+            margin-top: 4px;
+          }
+          .acc-balance-row {
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 2;
+          }
+          .acc-balance {
+            font-size: 26px;
+            font-weight: 900;
+            color: #1c1917;
+          }
+          .acc-refresh {
+            font-size: 18px;
+            color: #78716c;
+            cursor: pointer;
+          }
+          .acc-btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            position: relative;
+            z-index: 2;
+          }
+          .acc-gold-btn {
+            flex: 1;
+            background: linear-gradient(180deg, #fff7e0, #fde68a);
+            border: 1px solid #d4a017;
+            color: #422006;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 9px 4px;
+            border-radius: 18px;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+          }
+
+          /* Member Center */
+          .acc-center-label {
+            display: inline-block;
+            margin: 18px 14px 10px;
+            padding: 4px 14px;
+            background: linear-gradient(135deg, #e5e7eb, #cbd5e1);
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #334155;
+          }
+
+          /* Menu Grid */
+          .acc-menu-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px 6px;
+            padding: 6px 10px 20px;
+            background: #fff;
+            margin: 0 10px;
+            border-radius: 16px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.05);
+          }
+          .acc-menu-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+            cursor: pointer;
+            padding: 4px 2px;
+          }
+          .acc-menu-icon-wrap {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #fef3c7, #fde68a);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 2px 8px rgba(212, 160, 23, 0.25);
+            border: 1px solid #fcd34d;
+          }
+          .acc-menu-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #334155;
+            text-align: center;
+            line-height: 1.3;
+          }
+          .acc-badge {
+            position: absolute;
+            top: -2px;
+            right: 8px;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ef4444;
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 4px;
+          }
+        `}</style>
+
+        <div className="acc-topbar">
+          <button
+            className="acc-back"
+            onClick={() => setShowAccountPage(false)}
+          >
+            ‹
+          </button>
+          <div className="acc-title">আমার অ্যাকাউন্ট</div>
+          <div className="acc-topbar-spacer"></div>
+        </div>
+
+        <div className="acc-gold-card">
+          <div className="acc-signin-tag">☑ সাইন ইন ›</div>
+
+          <div className="acc-profile-row">
+            <div className="acc-avatar">👩</div>
+            <div className="acc-info-col">
+              <div className="acc-vip-badge">🏅 VIP5</div>
+              <div className="acc-username-row">
+                {username}
+                <span className="acc-copy-icon">📋</span>
+              </div>
+              <div className="acc-join-date">
+                যোগদান করেছেন: 2026-04-05
+              </div>
+            </div>
+          </div>
+
+          <div className="acc-balance-row">
+            <div className="acc-balance">৳ {balance.toFixed(2)}</div>
+            <div className="acc-refresh">↻</div>
+          </div>
+
+          <div className="acc-btn-row">
+            <button className="acc-gold-btn">জমা দিন</button>
+            <button className="acc-gold-btn">উত্তোলন</button>
+            <button className="acc-gold-btn">আমার কার্ড</button>
+          </div>
+        </div>
+
+        <div className="acc-center-label">সদস্য সেন্টার</div>
+
+        <div className="acc-menu-grid">
+          {ACCOUNT_MENU.map((item, idx) => (
+            <div
+              key={idx}
+              className="acc-menu-item"
+              onClick={() => handleMenuClick(item.label)}
+            >
+              {item.badge && <span className="acc-badge">{item.badge}</span>}
+              <div className="acc-menu-icon-wrap">{item.icon}</div>
+              <div className="acc-menu-label">{item.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ============ HOME PAGE ============
   return (
     <div className="hp-root">
       <style>{`
@@ -145,7 +457,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         body { background-color: #0b0e14; color: #fff; font-family: "Segoe UI", Roboto, sans-serif; }
         .hp-root { min-height: 100vh; background-color: #0b0e14; padding-bottom: 75px; }
 
-        /* Top Header */
         .hp-topbar {
           display: flex;
           align-items: center;
@@ -198,7 +509,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           cursor: pointer;
         }
 
-        /* Horizontal Category Tabs */
         .hp-tabs {
           display: flex;
           gap: 8px;
@@ -236,7 +546,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         }
         .hp-tab-icon { font-size: 20px; }
 
-        /* Section */
         .hp-section { padding: 14px 10px 4px; }
         .hp-section-title {
           display: flex;
@@ -253,7 +562,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           gap: 8px;
         }
 
-        /* Game Card */
         .hp-game {
           border-radius: 12px;
           overflow: hidden;
@@ -318,7 +626,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           color: #cbd5e1;
         }
 
-        /* Bottom Nav */
         .hp-bottom-nav {
           position: fixed;
           bottom: 0;
@@ -361,7 +668,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           box-shadow: 0 0 16px rgba(16,185,129,0.6);
         }
 
-        /* Welcome Popup */
         .hp-popup-overlay {
           position: fixed;
           inset: 0;
@@ -414,7 +720,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           cursor: pointer;
         }
 
-        /* Game Lock Popup */
         .game-popup-box {
           width: 100%;
           max-width: 350px;
@@ -447,7 +752,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         }
       `}</style>
 
-      {/* TOP HEADER */}
       <div className="hp-topbar">
         <div className="hp-logo">
           <span className="hp-menu">☰</span>
@@ -462,7 +766,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         </div>
       </div>
 
-      {/* CATEGORY TABS */}
       <div className="hp-tabs">
         {CATEGORIES.map((cat) => (
           <button
@@ -476,7 +779,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         ))}
       </div>
 
-      {/* SECTIONS */}
       {GAMES_DATA.map((section) => (
         <div
           key={section.id}
@@ -509,7 +811,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         </div>
       ))}
 
-      {/* BOTTOM NAV */}
       <div className="hp-bottom-nav">
         <div className="hp-nav-item active">
           <span className="hp-nav-icon">🏠</span>হোম
@@ -521,12 +822,14 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         <div className="hp-nav-item">
           <span className="hp-nav-icon">🏆</span>পুরস্কার
         </div>
-        <div className="hp-nav-item" onClick={onLogout}>
-          <span className="hp-nav-icon">👤</span>লগআউট
+        <div
+          className="hp-nav-item"
+          onClick={() => setShowAccountPage(true)}
+        >
+          <span className="hp-nav-icon">👤</span>সদস্য
         </div>
       </div>
 
-      {/* WELCOME POPUP (শুধু প্রথমবার) */}
       {showWelcomePopup && (
         <div className="hp-popup-overlay">
           <div className="hp-popup-box">
@@ -547,7 +850,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         </div>
       )}
 
-      {/* GAME LOCK POPUP */}
       {gamePopup && (
         <div className="hp-popup-overlay">
           <div className="game-popup-box">
