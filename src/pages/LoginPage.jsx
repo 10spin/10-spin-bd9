@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
 
@@ -11,165 +12,636 @@ function LoginPage() {
 
   const [errorMsg, setErrorMsg] = useState("");
   const [successPopup, setSuccessPopup] = useState(false);
+
+  const [resultPopup, setResultPopup] = useState(false);
+  const [resultMessage, setResultMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       setShowPopup(true);
     }, 1000);
+
     return () => clearTimeout(timer);
   }, []);
 
-  const handleRegister = async () => {
-    setErrorMsg("");
+  // ==============================
+  // REGISTRATION SYSTEM
+  // ==============================
 
-    if (!username || !password || !confirmPassword) {
-      setErrorMsg("দয়া করে সব ঘর পূরণ করুন।");
+  const handleRegister = async () => {
+    if (loading) return;
+
+    setErrorMsg("");
+    setResultPopup(false);
+    setSuccessPopup(false);
+
+    const cleanUsername = username.trim();
+
+    if (!cleanUsername || !password || !confirmPassword) {
+      setResultMessage("দয়া করে সব ঘর পূরণ করুন।");
+      setResultPopup(true);
       return;
     }
 
     if (password !== confirmPassword) {
-      setErrorMsg("পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না।");
+      setResultMessage(
+        "পাসওয়ার্ড এবং কনফার্ম পাসওয়ার্ড মিলছে না।"
+      );
+      setResultPopup(true);
+      return;
+    }
+
+    if (password.length < 8) {
+      setResultMessage(
+        "পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।"
+      );
+      setResultPopup(true);
       return;
     }
 
     setLoading(true);
 
     try {
-      // ১. ইউজারনেম ডাটাবেজে আছে কি না চেক
-      const { data: existingUser, error: selectError } = await supabase
-        .from("users")
-        .select("username")
-        .eq("username", username)
-        .maybeSingle();
+      // STEP 1: CHECK USERNAME
+
+      const { data: existingUser, error: selectError } =
+        await supabase
+          .from("users")
+          .select("username")
+          .eq("username", cleanUsername)
+          .maybeSingle();
 
       if (selectError) {
-        setErrorMsg("ডাটাবেজ চেক করতে সমস্যা: " + selectError.message);
-        setLoading(false);
-        return;
+        throw selectError;
       }
+
+      // STEP 2: USERNAME ALREADY EXISTS
 
       if (existingUser) {
-        setErrorMsg("আপনার ইউজারনেমটি ইউনিক না, দয়া করে একটি ইউনিক ইউজারনেম বসান।");
-        setLoading(false);
+        setResultMessage(
+          "এই ইউজারনেমটি আগে থেকেই ব্যবহার করা হয়েছে। অন্য ইউজারনেম দিন।"
+        );
+
+        setResultPopup(true);
         return;
       }
 
-      // ২. নতুন ইউজার সেভ
-      const { error: insertError } = await supabase.from("users").insert([
-        {
-          username: username,
+      // STEP 3: INSERT NEW USER
+
+      const { error: insertError } = await supabase
+        .from("users")
+        .insert({
+          username: cleanUsername,
           password: password,
           spins: 10,
-        },
-      ]);
+        });
 
       if (insertError) {
-        setErrorMsg("রেজিস্ট্রেশন ব্যর্থ: " + insertError.message);
-        setLoading(false);
-        return;
+        throw insertError;
       }
 
-      setLoading(false);
+      // STEP 4: SUCCESS
+
       setSuccessPopup(true);
+
     } catch (err) {
+      console.error("Registration Error:", err);
+
+      setResultMessage(
+        "রেজিস্ট্রেশন ব্যর্থ হয়েছে। " +
+        (err.message || "আবার চেষ্টা করুন।")
+      );
+
+      setResultPopup(true);
+
+    } finally {
       setLoading(false);
-      setErrorMsg("ইন্টারনেট বা সার্ভার সমস্যা: " + err.message);
     }
   };
 
-  // কনফার্ম বাটনে চাপ দিলে সফল পপআপ বন্ধ ও সব রিসেট
+  // ==============================
+  // SUCCESS BUTTON
+  // ==============================
+
   const handleSpinNow = () => {
     setSuccessPopup(false);
     setShowRegister(false);
+
     setUsername("");
     setPassword("");
     setConfirmPassword("");
+
     setErrorMsg("");
+    setResultMessage("");
+    setResultPopup(false);
   };
 
-  // বাতিল বাটনে চাপ দিলে শুধু ফর্ম বন্ধ (কোনো পপআপ আসবে না)
+  // ==============================
+  // CANCEL BUTTON
+  // ==============================
+
   const handleCancelForm = () => {
+    if (loading) return;
+
     setShowRegister(false);
+
     setUsername("");
     setPassword("");
     setConfirmPassword("");
+
     setErrorMsg("");
+    setResultMessage("");
+    setResultPopup(false);
   };
 
   return (
     <div className="home-page">
+
       <style>{`
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { background-color: #0b0e14; color: #ffffff; font-family: "Segoe UI", Roboto, sans-serif; }
-        .home-page { min-height: 100vh; background-color: #0b0e14; padding-bottom: 70px; }
 
-        .top-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #0f1722; border-bottom: 1px solid #1e293b; }
-        .logo-area { display: flex; align-items: center; gap: 6px; }
-        .menu-icon { font-size: 22px; color: #94a3b8; }
-        .header-btns { display: flex; gap: 8px; align-items: center; }
-        .btn-login-top { background: linear-gradient(135deg, #059669, #10b981); color: #fff; border: none; padding: 8px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-        .btn-register-top { background: transparent; color: #eab308; border: 1px solid #eab308; padding: 8px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-        .search-icon { font-size: 18px; color: #94a3b8; margin-left: 4px; }
+        body {
+          background-color: #0b0e14;
+          color: #ffffff;
+          font-family: "Segoe UI", Roboto, sans-serif;
+        }
 
-        .promo-banner { margin: 12px 14px; border-radius: 12px; overflow: hidden; position: relative; background: linear-gradient(90deg, #1e1b4b, #3b0764); padding: 18px 14px; text-align: center; border: 1px solid #4c1d95; }
-        .promo-title { color: #facc15; font-size: 17px; font-weight: 700; margin-bottom: 6px; }
-        .promo-sub { color: #fbbf24; font-size: 22px; font-weight: 800; }
-        .dots { margin-top: 10px; display: flex; justify-content: center; gap: 5px; }
-        .dot { width: 6px; height: 6px; border-radius: 50%; background: #64748b; }
-        .dot.active { background: #facc15; width: 16px; border-radius: 4px; }
+        .home-page {
+          min-height: 100vh;
+          background-color: #0b0e14;
+          padding-bottom: 70px;
+        }
 
-        .notice-bar { margin: 10px 14px; padding: 10px 12px; background: #111827; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; border-left: 3px solid #eab308; }
-        .notice-text { font-size: 13px; color: #38bdf8; font-weight: 600; }
-        .mail-icon { color: #38bdf8; font-size: 16px; }
+        .top-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 12px 14px;
+          background: #0f1722;
+          border-bottom: 1px solid #1e293b;
+        }
 
-        .category-tabs { display: flex; gap: 10px; padding: 12px 14px; overflow-x: auto; scrollbar-width: none; }
-        .category-tabs::-webkit-scrollbar { display: none; }
-        .tab-item { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; cursor: pointer; color: #94a3b8; font-size: 12px; padding-bottom: 6px; position: relative; }
-        .tab-item.active { color: #facc15; }
-        .tab-item.active::after { content: ""; position: absolute; bottom: 0; width: 34px; height: 3px; background: #facc15; border-radius: 2px; }
-        .tab-icon { font-size: 22px; }
+        .logo-area {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
 
-        .section-title { display: flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 17px; font-weight: 700; }
-        .game-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 8px 14px; }
-        .game-card { background: linear-gradient(180deg, #1e293b, #0f172a); border-radius: 12px; overflow: hidden; position: relative; border: 1px solid #334155; cursor: pointer; }
-        .game-info { padding: 8px 6px; text-align: center; }
-        .game-name { font-size: 12px; font-weight: 700; color: #f8fafc; }
-        .game-provider { font-size: 10px; color: #94a3b8; margin-top: 2px; }
-        .star-badge { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.6); border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #cbd5e1; }
+        .menu-icon {
+          font-size: 22px;
+          color: #94a3b8;
+        }
 
-        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #0f1722; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; align-items: center; z-index: 100; padding: 0 6px; }
-        .nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #94a3b8; font-size: 11px; cursor: pointer; flex: 1; }
-        .nav-item.active { color: #10b981; }
-        .nav-icon { font-size: 20px; }
-        .nav-center-btn { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle, #10b981, #047857); display: flex; align-items: center; justify-content: center; margin-top: -26px; border: 4px solid #0b0e14; color: #fff; font-weight: 800; font-size: 20px; box-shadow: 0 0 16px rgba(16,185,129,0.6); cursor: pointer; }
+        .header-btns {
+          display: flex;
+          gap: 8px;
+          align-items: center;
+        }
 
-        .floating-btns { position: fixed; right: 10px; bottom: 90px; display: flex; flex-direction: column; gap: 10px; z-index: 90; }
-        .float-btn { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.5); cursor: pointer; }
+        .btn-login-top {
+          background: linear-gradient(135deg, #059669, #10b981);
+          color: #fff;
+          border: none;
+          padding: 8px 18px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .btn-register-top {
+          background: transparent;
+          color: #eab308;
+          border: 1px solid #eab308;
+          padding: 8px 18px;
+          border-radius: 8px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .search-icon {
+          font-size: 18px;
+          color: #94a3b8;
+          margin-left: 4px;
+        }
+
+        .promo-banner {
+          margin: 12px 14px;
+          border-radius: 12px;
+          overflow: hidden;
+          position: relative;
+          background: linear-gradient(90deg, #1e1b4b, #3b0764);
+          padding: 18px 14px;
+          text-align: center;
+          border: 1px solid #4c1d95;
+        }
+
+        .promo-title {
+          color: #facc15;
+          font-size: 17px;
+          font-weight: 700;
+          margin-bottom: 6px;
+        }
+
+        .promo-sub {
+          color: #fbbf24;
+          font-size: 22px;
+          font-weight: 800;
+        }
+
+        .dots {
+          margin-top: 10px;
+          display: flex;
+          justify-content: center;
+          gap: 5px;
+        }
+
+        .dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #64748b;
+        }
+
+        .dot.active {
+          background: #facc15;
+          width: 16px;
+          border-radius: 4px;
+        }
+
+        .notice-bar {
+          margin: 10px 14px;
+          padding: 10px 12px;
+          background: #111827;
+          border-radius: 8px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          border-left: 3px solid #eab308;
+        }
+
+        .notice-text {
+          font-size: 13px;
+          color: #38bdf8;
+          font-weight: 600;
+        }
+
+        .mail-icon {
+          color: #38bdf8;
+          font-size: 16px;
+        }
+
+        .category-tabs {
+          display: flex;
+          gap: 10px;
+          padding: 12px 14px;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .category-tabs::-webkit-scrollbar {
+          display: none;
+        }
+
+        .tab-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 4px;
+          min-width: 64px;
+          cursor: pointer;
+          color: #94a3b8;
+          font-size: 12px;
+          padding-bottom: 6px;
+          position: relative;
+        }
+
+        .tab-item.active {
+          color: #facc15;
+        }
+
+        .tab-item.active::after {
+          content: "";
+          position: absolute;
+          bottom: 0;
+          width: 34px;
+          height: 3px;
+          background: #facc15;
+          border-radius: 2px;
+        }
+
+        .tab-icon {
+          font-size: 22px;
+        }
+
+        .section-title {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          padding: 8px 14px;
+          font-size: 17px;
+          font-weight: 700;
+        }
+
+        .game-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 10px;
+          padding: 8px 14px;
+        }
+
+        .game-card {
+          background: linear-gradient(180deg, #1e293b, #0f172a);
+          border-radius: 12px;
+          overflow: hidden;
+          position: relative;
+          border: 1px solid #334155;
+          cursor: pointer;
+        }
+
+        .game-info {
+          padding: 8px 6px;
+          text-align: center;
+        }
+
+        .game-name {
+          font-size: 12px;
+          font-weight: 700;
+          color: #f8fafc;
+        }
+
+        .game-provider {
+          font-size: 10px;
+          color: #94a3b8;
+          margin-top: 2px;
+        }
+
+        .star-badge {
+          position: absolute;
+          top: 6px;
+          right: 6px;
+          background: rgba(0,0,0,0.6);
+          border-radius: 50%;
+          width: 22px;
+          height: 22px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 11px;
+          color: #cbd5e1;
+        }
+
+        .bottom-nav {
+          position: fixed;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          height: 64px;
+          background: #0f1722;
+          border-top: 1px solid #1e293b;
+          display: flex;
+          justify-content: space-around;
+          align-items: center;
+          z-index: 100;
+          padding: 0 6px;
+        }
+
+        .nav-item {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 3px;
+          color: #94a3b8;
+          font-size: 11px;
+          cursor: pointer;
+          flex: 1;
+        }
+
+        .nav-item.active {
+          color: #10b981;
+        }
+
+        .nav-icon {
+          font-size: 20px;
+        }
+
+        .nav-center-btn {
+          width: 52px;
+          height: 52px;
+          border-radius: 50%;
+          background: radial-gradient(circle, #10b981, #047857);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin-top: -26px;
+          border: 4px solid #0b0e14;
+          color: #fff;
+          font-weight: 800;
+          font-size: 20px;
+          box-shadow: 0 0 16px rgba(16,185,129,0.6);
+          cursor: pointer;
+        }
+
+        .floating-btns {
+          position: fixed;
+          right: 10px;
+          bottom: 90px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          z-index: 90;
+        }
+
+        .float-btn {
+          width: 46px;
+          height: 46px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 20px;
+          color: #fff;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+          cursor: pointer;
+        }
+
         .float-fb { background: #1877f2; }
         .float-tg { background: #229ed9; }
         .float-cs { background: #3b82f6; }
 
-        .popup-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px; animation: fadeIn 0.3s ease-out; }
-        .popup-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #eab308; border-radius: 20px; padding: 26px 20px 22px; text-align: center; box-shadow: 0 0 30px rgba(234, 179, 8, 0.4); animation: popUp 0.35s ease-out; }
-        .popup-icon { font-size: 42px; margin-bottom: 10px; }
-        .popup-title { color: #facc15; font-size: 18px; font-weight: 800; line-height: 1.5; margin-bottom: 18px; }
-        .popup-btn-row { display: flex; gap: 10px; justify-content: center; }
-        .popup-btn-reg { flex: 1; background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; border: none; padding: 12px 8px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; }
-        .popup-btn-login { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px 8px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; }
+        .popup-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.75);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 9999;
+          padding: 20px;
+          animation: fadeIn 0.3s ease-out;
+        }
 
-        .form-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 16px; }
-        .form-box { width: 100%; max-width: 360px; background: #0f1722; border: 1px solid #334155; border-radius: 16px; padding: 24px 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.7); }
-        .form-title { color: #facc15; font-size: 20px; font-weight: 800; text-align: center; margin-bottom: 18px; }
-        .form-group { margin-bottom: 12px; }
-        .form-label { display: block; color: #cbd5e1; font-size: 13px; margin-bottom: 5px; font-weight: 600; }
-        .form-input { width: 100%; padding: 11px 12px; background: #1e293b; border: 1px solid #475569; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
-        .form-input:focus { border-color: #eab308; }
-        .form-error { color: #ef4444; font-size: 13px; text-align: center; margin: 10px 0; font-weight: 600; word-break: break-word; }
-        .form-btn-row { display: flex; gap: 10px; margin-top: 16px; }
-        .form-btn-submit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
-        .form-btn-submit:disabled { opacity: 0.7; cursor: not-allowed; }
-        .form-btn-cancel { flex: 1; background: #475569; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .popup-box {
+          width: 100%;
+          max-width: 340px;
+          background: linear-gradient(145deg, #0f2e1e, #062116);
+          border: 2px solid #eab308;
+          border-radius: 20px;
+          padding: 26px 20px 22px;
+          text-align: center;
+          box-shadow: 0 0 30px rgba(234, 179, 8, 0.4);
+          animation: popUp 0.35s ease-out;
+        }
+
+        .popup-icon {
+          font-size: 42px;
+          margin-bottom: 10px;
+        }
+
+        .popup-title {
+          color: #facc15;
+          font-size: 18px;
+          font-weight: 800;
+          line-height: 1.5;
+          margin-bottom: 18px;
+        }
+
+        .popup-btn-row {
+          display: flex;
+          gap: 10px;
+          justify-content: center;
+        }
+
+        .popup-btn-reg {
+          flex: 1;
+          background: linear-gradient(135deg, #eab308, #ca8a04);
+          color: #000;
+          border: none;
+          padding: 12px 8px;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+
+        .popup-btn-login {
+          flex: 1;
+          background: linear-gradient(135deg, #10b981, #059669);
+          color: #fff;
+          border: none;
+          padding: 12px 8px;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+
+        .form-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.8);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 10000;
+          padding: 16px;
+        }
+
+        .form-box {
+          width: 100%;
+          max-width: 360px;
+          background: #0f1722;
+          border: 1px solid #334155;
+          border-radius: 16px;
+          padding: 24px 18px;
+          box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+        }
+
+        .form-title {
+          color: #facc15;
+          font-size: 20px;
+          font-weight: 800;
+          text-align: center;
+          margin-bottom: 18px;
+        }
+
+        .form-group {
+          margin-bottom: 12px;
+        }
+
+        .form-label {
+          display: block;
+          color: #cbd5e1;
+          font-size: 13px;
+          margin-bottom: 5px;
+          font-weight: 600;
+        }
+
+        .form-input {
+          width: 100%;
+          padding: 11px 12px;
+          background: #1e293b;
+          border: 1px solid #475569;
+          border-radius: 8px;
+          color: #fff;
+          font-size: 14px;
+          outline: none;
+        }
+
+        .form-input:focus {
+          border-color: #eab308;
+        }
+
+        .form-error {
+          color: #ef4444;
+          font-size: 13px;
+          text-align: center;
+          margin: 10px 0;
+          font-weight: 600;
+          word-break: break-word;
+        }
+
+        .form-btn-row {
+          display: flex;
+          gap: 10px;
+          margin-top: 16px;
+        }
+
+        .form-btn-submit {
+          flex: 1;
+          background: linear-gradient(135deg, #10b981, #059669);
+          color: #fff;
+          border: none;
+          padding: 12px;
+          border-radius: 10px;
+          font-size: 15px;
+          font-weight: 800;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+
+        .form-btn-submit:disabled,
+        .form-btn-cancel:disabled {
+          opacity: 0.7;
+          cursor: not-allowed;
+        }
+
+        .form-btn-cancel {
+          flex: 1;
+          background: #475569;
+          color: #fff;
+          border: none;
+          padding: 12px;
+          border-radius: 10px;
+          font-size: 15px;
+          font-weight: 700;
+          cursor: pointer;
+        }
 
         .btn-spinner {
           width: 18px;
@@ -181,59 +653,219 @@ function LoginPage() {
           display: inline-block;
         }
 
-        .success-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; border-radius: 20px; padding: 26px 20px; text-align: center; box-shadow: 0 0 30px rgba(16, 185, 129, 0.4); animation: popUp 0.35s ease-out; }
-        .success-title { color: #10b981; font-size: 17px; font-weight: 800; line-height: 1.6; margin: 12px 0 20px; }
-        .spin-btn-full { width: 100%; background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
+        .success-box {
+          width: 100%;
+          max-width: 340px;
+          background: linear-gradient(145deg, #0f2e1e, #062116);
+          border: 2px solid #10b981;
+          border-radius: 20px;
+          padding: 26px 20px;
+          text-align: center;
+          box-shadow: 0 0 30px rgba(16, 185, 129, 0.4);
+          animation: popUp 0.35s ease-out;
+        }
 
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-        @keyframes popUp { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-        @keyframes spin { to { transform: rotate(360deg); } }
+        .success-title {
+          color: #10b981;
+          font-size: 17px;
+          font-weight: 800;
+          line-height: 1.6;
+          margin: 12px 0 20px;
+          word-break: break-word;
+        }
+
+        .spin-btn-full {
+          width: 100%;
+          background: linear-gradient(135deg, #eab308, #ca8a04);
+          color: #000;
+          border: none;
+          padding: 14px;
+          border-radius: 12px;
+          font-size: 16px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+          from { opacity: 0; }
+          to { opacity: 1; }
+        }
+
+        @keyframes popUp {
+          0% { transform: scale(0.7); opacity: 0; }
+          100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes spin {
+          to { transform: rotate(360deg); }
+        }
       `}</style>
+
+      {/* HEADER */}
 
       <div className="top-bar">
         <div className="logo-area">
           <span className="menu-icon">☰</span>
-          <span style={{ fontWeight: 800, color: "#facc15", fontSize: "18px" }}>10 Spin</span>
+          <span style={{ fontWeight: 800, color: "#facc15", fontSize: "18px" }}>
+            10 Spin
+          </span>
         </div>
+
         <div className="header-btns">
-          <button className="btn-login-top">লগইন</button>
-          <button className="btn-register-top" onClick={() => { setShowPopup(false); setShowRegister(true); }}>নিবন্ধন</button>
+          <button className="btn-login-top">
+            লগইন
+          </button>
+
+          <button
+            className="btn-register-top"
+            onClick={() => {
+              setShowPopup(false);
+              setShowRegister(true);
+            }}
+          >
+            নিবন্ধন
+          </button>
+
           <span className="search-icon">🔍</span>
         </div>
       </div>
 
+      {/* PROMOTION */}
+
       <div className="promo-banner">
         <div className="promo-title">সদস্য দিবস পুরস্কার</div>
         <div className="promo-sub">প্রতি মাসে 1 - 11 - 21</div>
+
         <div className="dots">
-          <span className="dot"></span><span className="dot active"></span><span className="dot"></span><span className="dot"></span><span className="dot"></span>
+          <span className="dot"></span>
+          <span className="dot active"></span>
+          <span className="dot"></span>
+          <span className="dot"></span>
+          <span className="dot"></span>
         </div>
       </div>
 
+      {/* NOTICE */}
+
       <div className="notice-bar">
-        <span className="notice-text">🔔 10SPIN সর্বশেষ পুরস্কার 🎉</span>
+        <span className="notice-text">
+          🔔 10SPIN সর্বশেষ পুরস্কার 🎉
+        </span>
         <span className="mail-icon">✉️</span>
       </div>
 
+      {/* CATEGORIES */}
+
       <div className="category-tabs">
-        <div className="tab-item active"><span className="tab-icon">🔥</span><span>গরম</span></div>
-        <div className="tab-item"><span className="tab-icon">🎰</span><span>স্লট</span></div>
-        <div className="tab-item"><span className="tab-icon">🎣</span><span>ফিশিং</span></div>
-        <div className="tab-item"><span className="tab-icon">🎥</span><span>লাইভ</span></div>
-        <div className="tab-item"><span className="tab-icon">⚽</span><span>স্পোর্টস</span></div>
-        <div className="tab-item"><span className="tab-icon">🎲</span><span>ই-গেম</span></div>
+        <div className="tab-item active">
+          <span className="tab-icon">🔥</span>
+          <span>গরম</span>
+        </div>
+
+        <div className="tab-item">
+          <span className="tab-icon">🎰</span>
+          <span>স্লট</span>
+        </div>
+
+        <div className="tab-item">
+          <span className="tab-icon">🎣</span>
+          <span>ফিশিং</span>
+        </div>
+
+        <div className="tab-item">
+          <span className="tab-icon">🎥</span>
+          <span>লাইভ</span>
+        </div>
+
+        <div className="tab-item">
+          <span className="tab-icon">⚽</span>
+          <span>স্পোর্টস</span>
+        </div>
+
+        <div className="tab-item">
+          <span className="tab-icon">🎲</span>
+          <span>ই-গেম</span>
+        </div>
       </div>
 
-      <div className="section-title"><span>🔥</span><span>গরম খেলা</span></div>
+      {/* GAME SECTION */}
+
+      <div className="section-title">
+        <span>🔥</span>
+        <span>গরম খেলা</span>
+      </div>
 
       <div className="game-grid">
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#7c3aed,#ec4899)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👑</div><div className="game-info"><div className="game-name">সুপার এইস</div><div className="game-provider">Jili</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#991b1b,#dc2626)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>✈️</div><div className="game-info"><div className="game-name">এভিয়েটর</div><div className="game-provider">Scribe</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#0e7490,#06b6d4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👸</div><div className="game-info"><div className="game-name">ইনকা রাণী ২</div><div className="game-provider">FA CHAI</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#15803d,#84cc16)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💎</div><div className="game-info"><div className="game-name">ফরচুন জেমস</div><div className="game-provider">Jili</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#b91c1c,#f97316)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>🥊</div><div className="game-info"><div className="game-name">বক্সিং কিং</div><div className="game-provider">Jili</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#0d9488,#22c55e)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💵</div><div className="game-info"><div className="game-name">মানি কামিং</div><div className="game-provider">Jili</div></div></div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#7c3aed,#ec4899)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>
+            👑
+          </div>
+          <div className="game-info">
+            <div className="game-name">সুপার এইস</div>
+            <div className="game-provider">Jili</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#991b1b,#dc2626)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>
+            ✈️
+          </div>
+          <div className="game-info">
+            <div className="game-name">এভিয়েটর</div>
+            <div className="game-provider">Scribe</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#0e7490,#06b6d4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>
+            👸
+          </div>
+          <div className="game-info">
+            <div className="game-name">ইনকা রাণী ২</div>
+            <div className="game-provider">FA CHAI</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#15803d,#84cc16)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>
+            💎
+          </div>
+          <div className="game-info">
+            <div className="game-name">ফরচুন জেমস</div>
+            <div className="game-provider">Jili</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#b91c1c,#f97316)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>
+            🥊
+          </div>
+          <div className="game-info">
+            <div className="game-name">বক্সিং কিং</div>
+            <div className="game-provider">Jili</div>
+          </div>
+        </div>
+
+        <div className="game-card">
+          <span className="star-badge">★</span>
+          <div style={{ height: 90, background: "linear-gradient(135deg,#0d9488,#22c55e)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>
+            💵
+          </div>
+          <div className="game-info">
+            <div className="game-name">মানি কামিং</div>
+            <div className="game-provider">Jili</div>
+          </div>
+        </div>
+
       </div>
+
+      {/* FLOATING BUTTONS */}
 
       <div className="floating-btns">
         <div className="float-btn float-fb">f</div>
@@ -241,53 +873,133 @@ function LoginPage() {
         <div className="float-btn float-cs">🎧</div>
       </div>
 
+      {/* BOTTOM NAVIGATION */}
+
       <div className="bottom-nav">
-        <div className="nav-item active"><span className="nav-icon">🏠</span><span>হোম</span></div>
-        <div className="nav-item"><span className="nav-icon">🎁</span><span>প্রমোশন</span></div>
+        <div className="nav-item active">
+          <span className="nav-icon">🏠</span>
+          <span>হোম</span>
+        </div>
+
+        <div className="nav-item">
+          <span className="nav-icon">🎁</span>
+          <span>প্রমোশন</span>
+        </div>
+
         <div className="nav-center-btn">৳</div>
-        <div className="nav-item"><span className="nav-icon">🏆</span><span>পুরস্কার</span></div>
-        <div className="nav-item"><span className="nav-icon">👤</span><span>সদস্যরা</span></div>
+
+        <div className="nav-item">
+          <span className="nav-icon">🏆</span>
+          <span>পুরস্কার</span>
+        </div>
+
+        <div className="nav-item">
+          <span className="nav-icon">👤</span>
+          <span>সদস্যরা</span>
+        </div>
       </div>
+
+      {/* WELCOME POPUP */}
 
       {showPopup && (
         <div className="popup-overlay">
           <div className="popup-box">
             <div className="popup-icon">🎁</div>
+
             <div className="popup-title">
               প্রিয় গ্রাহক, একদম ফ্রিতে ১০ টি স্পিন পেতে এখনি রেজিস্ট্রেশন করুন!
             </div>
+
             <div className="popup-btn-row">
-              <button className="popup-btn-reg" onClick={() => { setShowPopup(false); setShowRegister(true); }}>রেজিস্টার</button>
-              <button className="popup-btn-login" onClick={() => setShowPopup(false)}>লগইন</button>
+              <button
+                className="popup-btn-reg"
+                onClick={() => {
+                  setShowPopup(false);
+                  setShowRegister(true);
+                }}
+              >
+                রেজিস্টার
+              </button>
+
+              <button
+                className="popup-btn-login"
+                onClick={() => setShowPopup(false)}
+              >
+                লগইন
+              </button>
             </div>
           </div>
         </div>
       )}
 
+      {/* REGISTRATION FORM */}
+
       {showRegister && (
         <div className="form-overlay">
           <div className="form-box">
-            <div className="form-title">রেজিস্ট্রেশন ফর্ম</div>
 
-            <div className="form-group">
-              <label className="form-label">ব্যবহারকারীর নাম</label>
-              <input className="form-input" type="text" placeholder="ইউজারনেম লিখুন" value={username} onChange={(e) => setUsername(e.target.value)} />
+            <div className="form-title">
+              রেজিস্ট্রেশন ফর্ম
             </div>
 
             <div className="form-group">
-              <label className="form-label">পাসওয়ার্ড</label>
-              <input className="form-input" type="password" placeholder="পাসওয়ার্ড লিখুন" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <label className="form-label">
+                ব্যবহারকারীর নাম
+              </label>
+
+              <input
+                className="form-input"
+                type="text"
+                placeholder="ইউজারনেম লিখুন"
+                value={username}
+                disabled={loading}
+                onChange={(e) => setUsername(e.target.value)}
+              />
             </div>
 
             <div className="form-group">
-              <label className="form-label">কনফার্ম পাসওয়ার্ড</label>
-              <input className="form-input" type="password" placeholder="আবার পাসওয়ার্ড লিখুন" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
+              <label className="form-label">
+                পাসওয়ার্ড
+              </label>
+
+              <input
+                className="form-input"
+                type="password"
+                placeholder="পাসওয়ার্ড লিখুন"
+                value={password}
+                disabled={loading}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </div>
 
-            {errorMsg && <div className="form-error">{errorMsg}</div>}
+            <div className="form-group">
+              <label className="form-label">
+                কনফার্ম পাসওয়ার্ড
+              </label>
+
+              <input
+                className="form-input"
+                type="password"
+                placeholder="আবার পাসওয়ার্ড লিখুন"
+                value={confirmPassword}
+                disabled={loading}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+
+            {errorMsg && (
+              <div className="form-error">
+                {errorMsg}
+              </div>
+            )}
 
             <div className="form-btn-row">
-              <button className="form-btn-submit" onClick={handleRegister} disabled={loading}>
+
+              <button
+                className="form-btn-submit"
+                onClick={handleRegister}
+                disabled={loading}
+              >
                 {loading ? (
                   <>
                     <span className="btn-spinner"></span>
@@ -297,23 +1009,66 @@ function LoginPage() {
                   "কনফার্ম করুন"
                 )}
               </button>
-              <button className="form-btn-cancel" onClick={handleCancelForm}>বাতিল</button>
+
+              <button
+                className="form-btn-cancel"
+                onClick={handleCancelForm}
+                disabled={loading}
+              >
+                বাতিল
+              </button>
+
             </div>
           </div>
         </div>
       )}
 
-      {successPopup && (
+      {/* DATABASE RESULT POPUP */}
+
+      {resultPopup && (
         <div className="popup-overlay">
           <div className="success-box">
-            <div className="popup-icon">🎉</div>
+
+            <div className="popup-icon">⚠️</div>
+
             <div className="success-title">
-              আপনার অ্যাকাউন্ট সফল হয়েছে, আপনি ১০ টি স্পিন ফ্রি পেয়েছেন!
+              {resultMessage}
             </div>
-            <button className="spin-btn-full" onClick={handleSpinNow}>স্পিন করুন</button>
+
+            <button
+              className="spin-btn-full"
+              onClick={() => setResultPopup(false)}
+            >
+              ঠিক আছে
+            </button>
+
           </div>
         </div>
       )}
+
+      {/* REGISTRATION SUCCESS POPUP */}
+
+      {successPopup && (
+        <div className="popup-overlay">
+          <div className="success-box">
+
+            <div className="popup-icon">🎉</div>
+
+            <div className="success-title">
+              আপনার অ্যাকাউন্ট সফল হয়েছে, আপনি ১০ টি স্পিন ফ্রি পেয়েছেন!
+            </div>
+
+            <button
+              className="spin-btn-full"
+              onClick={handleSpinNow}
+            >
+              স্পিন করুন
+            </button>
+
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
