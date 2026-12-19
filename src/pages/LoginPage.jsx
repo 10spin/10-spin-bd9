@@ -78,8 +78,18 @@ function LoginPage() {
     }
   };
 
+  // কনফার্ম বাটনে চাপ দিলে সফল পপআপ বন্ধ ও সব রিসেট
   const handleSpinNow = () => {
     setSuccessPopup(false);
+    setShowRegister(false);
+    setUsername("");
+    setPassword("");
+    setConfirmPassword("");
+    setErrorMsg("");
+  };
+
+  // বাতিল বাটনে চাপ দিলে শুধু ফর্ম বন্ধ (কোনো পপআপ আসবে না)
+  const handleCancelForm = () => {
     setShowRegister(false);
     setUsername("");
     setPassword("");
@@ -287,7 +297,7 @@ function LoginPage() {
                   "কনফার্ম করুন"
                 )}
               </button>
-              <button className="form-btn-cancel" onClick={() => { setShowRegister(false); setErrorMsg(""); }}>বাতিল</button>
+              <button className="form-btn-cancel" onClick={handleCancelForm}>বাতিল</button>
             </div>
           </div>
         </div>
