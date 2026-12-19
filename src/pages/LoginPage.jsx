@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
+import SpinWheel from "../components/SpinWheel";
 
 function LoginPage() {
   const [showPopup, setShowPopup] = useState(false);
@@ -13,6 +14,9 @@ function LoginPage() {
   const [resultMessage, setResultMessage] = useState("");
   const [successPopup, setSuccessPopup] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const [registeredUser, setRegisteredUser] = useState(null);
+  const [showWheel, setShowWheel] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -66,13 +70,26 @@ function LoginPage() {
         return;
       }
 
-      const { error: insertError } = await supabase.from("users").insert({
-        username: cleanUsername,
-        password: password,
-        spins: 10,
-      });
+      const { data: insertedData, error: insertError } = await supabase
+        .from("users")
+        .insert({
+          username: cleanUsername,
+          password: password,
+          spins: 10,
+          balance: 0,
+        })
+        .select()
+        .single();
 
       if (insertError) throw insertError;
+
+      setRegisteredUser(
+        insertedData || {
+          username: cleanUsername,
+          spins: 10,
+          balance: 0,
+        }
+      );
 
       setSuccessPopup(true);
     } catch (err) {
@@ -94,6 +111,7 @@ function LoginPage() {
     setConfirmPassword("");
     setResultMessage("");
     setResultPopup(false);
+    setShowWheel(true);
   };
 
   const handleCancelForm = () => {
@@ -181,7 +199,6 @@ function LoginPage() {
 
         .btn-spinner { width: 18px; height: 18px; border: 3px solid rgba(255,255,255,0.35); border-top-color: #ffffff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
 
-        /* Popup z-index ফর্মের উপরে */
         .result-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: flex; align-items: center; justify-content: center; z-index: 10001; padding: 20px; animation: fadeIn 0.25s ease-out; }
         .result-box { width: 100%; max-width: 330px; border-radius: 20px; padding: 26px 20px; text-align: center; animation: popUp 0.35s ease-out; }
         .result-box.error { background: linear-gradient(145deg, #2e0f0f, #160606); border: 2px solid #ef4444; box-shadow: 0 0 30px rgba(239, 68, 68, 0.4); }
@@ -319,6 +336,14 @@ function LoginPage() {
             <button className="result-btn success" onClick={handleSpinNow}>স্পিন করুন</button>
           </div>
         </div>
+      )}
+
+      {showWheel && registeredUser && (
+        <SpinWheel
+          user={registeredUser}
+          onClose={() => setShowWheel(false)}
+          onUserUpdated={(updated) => setRegisteredUser(updated)}
+        />
       )}
     </div>
   );
