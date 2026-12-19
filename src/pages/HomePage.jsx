@@ -1,16 +1,149 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
-function HomePage({ user, onLogout }) {
-  const [showWelcomePopup, setShowWelcomePopup] = useState(true);
+const GAMES_DATA = [
+  {
+    id: "hot",
+    title: "🔥 গরম",
+    games: [
+      { name: "ম্যাজিক এস ওয়াইল্ড লক", provider: "JDB", color: "linear-gradient(135deg,#16a34a,#facc15)", icon: "🎩", tag: "2600X" },
+      { name: "মেগা হুইল", provider: "PP", color: "linear-gradient(135deg,#7c3aed,#ec4899)", icon: "🎡" },
+      { name: "সুপার এইস II", provider: "Jili", color: "linear-gradient(135deg,#ef4444,#f97316)", icon: "👑" },
+      { name: "ক্লোভার কয়েন 3x3", provider: "Jili", color: "linear-gradient(135deg,#16a34a,#f59e0b)", icon: "🪙" },
+      { name: "ফরচুন জেমস ২", provider: "Jili", color: "linear-gradient(135deg,#8b5cf6,#f59e0b)", icon: "🦁" },
+      { name: "আজটেক ধন", provider: "Pocket Games", color: "linear-gradient(135deg,#06b6d4,#3b82f6)", icon: "🏹" },
+      { name: "মাইনস", provider: "Jili", color: "linear-gradient(135deg,#2563eb,#16a34a)", icon: "💣" },
+      { name: "পিনাটা জয়", provider: "Pocket Games", color: "linear-gradient(135deg,#ec4899,#f59e0b)", icon: "🪅" },
+      { name: "সুগার ব্যাং ব্যাং", provider: "FA CHAI", color: "linear-gradient(135deg,#f59e0b,#a855f7)", icon: "🐷" },
+      { name: "মাস্টার টাইগার", provider: "Jili", color: "linear-gradient(135deg,#f97316,#16a34a)", icon: "🐯" },
+      { name: "পোকার কিং", provider: "Jili", color: "linear-gradient(135deg,#db2777,#7c3aed)", icon: "🃏" },
+      { name: "গেম লবি", provider: "9wickets", color: "linear-gradient(135deg,#f59e0b,#ec4899)", icon: "🏏" },
+    ],
+  },
+  {
+    id: "slot",
+    title: "🎰 স্লট",
+    games: [
+      { name: "গোল্ডেন গডেস", provider: "JILI", color: "linear-gradient(135deg,#b45309,#facc15)", icon: "👸" },
+      { name: "গ্রীন হিরো", provider: "SPRIBE", color: "linear-gradient(135deg,#15803d,#84cc16)", icon: "🦸" },
+      { name: "ফ্রুটParty", provider: "PG SOFT", color: "linear-gradient(135deg,#be185d,#f472b6)", icon: "🍹" },
+      { name: "জিন", provider: "FA CHAI", color: "linear-gradient(135deg,#1d4ed8,#60a5fa)", icon: "🧞" },
+      { name: "ম্যাজিক হ্যাট", provider: "SMARTSOFT", color: "linear-gradient(135deg,#0e7490,#22d3ee)", icon: "🎩" },
+      { name: "বাবল গার্ল", provider: "YES BINGO", color: "linear-gradient(135deg,#9333ea,#f472b6)", icon: "🫧" },
+      { name: "বক্সিং কিং", provider: "JDB", color: "linear-gradient(135deg,#991b1b,#f97316)", icon: "🥊" },
+      { name: "শার্লক", provider: "BIG TIME", color: "linear-gradient(135deg,#7c2d12,#d97706)", icon: "🔍" },
+      { name: "নিনজা", provider: "NAGA", color: "linear-gradient(135deg,#b45309,#dc2626)", icon: "🥷" },
+    ],
+  },
+  {
+    id: "fishing",
+    title: "🐟 ফিশিং",
+    games: [
+      { name: "ড্রাগন ফিশ", provider: "JILI", color: "linear-gradient(135deg,#0284c7,#38bdf8)", icon: "🐲" },
+      { name: "বিগ মাউথ", provider: "JDB", color: "linear-gradient(135deg,#0e7490,#ec4899)", icon: "🐠" },
+      { name: "লাকি ফিশারম্যান", provider: "Microgaming", color: "linear-gradient(135deg,#15803d,#facc15)", icon: "🎣" },
+      { name: "গোল্ডেন ফিশ", provider: "FA CHAI", color: "linear-gradient(135deg,#b45309,#facc15)", icon: "🐡" },
+      { name: "ড্রাগন বোট", provider: "Spadegaming", color: "linear-gradient(135deg,#1d4ed8,#06b6d4)", icon: "⛵" },
+      { name: "অক্টোপাস", provider: "BT GAMING", color: "linear-gradient(135deg,#dc2626,#f59e0b)", icon: "🐙" },
+      { name: "সি কিং", provider: "KA Gaming", color: "linear-gradient(135deg,#1e40af,#38bdf8)", icon: "🔱" },
+      { name: "গোল্ডেন কার্প", provider: "FunTa Gaming", color: "linear-gradient(135deg,#ca8a04,#fde047)", icon: "🐟" },
+      { name: "শার্ক", provider: "ASKME", color: "linear-gradient(135deg,#0f766e,#ef4444)", icon: "🦈" },
+    ],
+  },
+  {
+    id: "live",
+    title: "🎥 লাইভ",
+    games: [
+      { name: "Evolution লাইভ", provider: "Evolution", color: "linear-gradient(135deg,#4c1d95,#a855f7)", icon: "👩" },
+      { name: "Pragmatic লাইভ", provider: "Pragmatic", color: "linear-gradient(135deg,#1e3a8a,#3b82f6)", icon: "💃" },
+      { name: "Playtech লাইভ", provider: "Playtech", color: "linear-gradient(135deg,#475569,#94a3b8)", icon: "👱‍♀️" },
+      { name: "AE Sexy", provider: "AE", color: "linear-gradient(135deg,#7f1d1d,#f97316)", icon: "💋" },
+      { name: "Ezugi", provider: "Ezugi", color: "linear-gradient(135deg,#581c87,#c084fc)", icon: "🎥" },
+      { name: "SA Gaming", provider: "SA", color: "linear-gradient(135deg,#312e81,#818cf8)", icon: "🎙️" },
+      { name: "Microgaming লাইভ", provider: "Microgaming", color: "linear-gradient(135deg,#0c4a6e,#38bdf8)", icon: "🃏" },
+      { name: "Gameplay", provider: "Gameplay", color: "linear-gradient(135deg,#14532d,#22c55e)", icon: "🎲" },
+      { name: "SA Live", provider: "SA Gaming", color: "linear-gradient(135deg,#831843,#f472b6)", icon: "👑" },
+    ],
+  },
+  {
+    id: "sports",
+    title: "⚽ স্পোর্টস",
+    games: [
+      { name: "9Wickets", provider: "9Wickets", color: "linear-gradient(135deg,#1d4ed8,#38bdf8)", icon: "🏏" },
+      { name: "Lucky Sports", provider: "Lucky", color: "linear-gradient(135deg,#ea580c,#1d4ed8)", icon: "🏏" },
+      { name: "BTi Sports", provider: "BTi", color: "linear-gradient(135deg,#0369a1,#60a5fa)", icon: "⚽" },
+      { name: "Poly Sports", provider: "Poly", color: "linear-gradient(135deg,#dc2626,#3b82f6)", icon: "🏈" },
+      { name: "হর্স রেসিং", provider: "Racing", color: "linear-gradient(135deg,#78350f,#d97706)", icon: "🐎" },
+      { name: "FB Sports", provider: "FB", color: "linear-gradient(135deg,#111827,#374151)", icon: "⚽" },
+      { name: "SABA Sports", provider: "SABA", color: "linear-gradient(135deg,#0284c7,#7dd3fc)", icon: "⚽" },
+    ],
+  },
+  {
+    id: "esports",
+    title: "⚔️ ই-স্পোর্টস",
+    games: [
+      { name: "IA E-SPORTS", provider: "IA", color: "linear-gradient(135deg,#1e293b,#94a3b8)", icon: "👑" },
+      { name: "TFGAMING", provider: "TF", color: "linear-gradient(135deg,#7f1d1d,#dc2626)", icon: "🥷" },
+    ],
+  },
+  {
+    id: "cockfight",
+    title: "🐓 ককফাইট",
+    games: [
+      { name: "SV388 Cockfight", provider: "SV388", color: "linear-gradient(135deg,#7c2d12,#f59e0b)", icon: "🐓" },
+    ],
+  },
+  {
+    id: "poker",
+    title: "🃏 পোকার",
+    games: [
+      { name: "পোকার গেম", provider: "Poker", color: "linear-gradient(135deg,#ec4899,#f59e0b)", icon: "🃏" },
+    ],
+  },
+];
+
+const CATEGORIES = [
+  { id: "hot", label: "গরম", icon: "🔥" },
+  { id: "slot", label: "স্লট", icon: "🎰" },
+  { id: "fishing", label: "ফিশিং", icon: "🐟" },
+  { id: "live", label: "লাইভ", icon: "🎥" },
+  { id: "sports", label: "স্পোর্টস", icon: "⚽" },
+  { id: "esports", label: "ই-স্পোর্টস", icon: "⚔️" },
+  { id: "cockfight", label: "ককফাইট", icon: "🐓" },
+  { id: "poker", label: "পোকার", icon: "🃏" },
+];
+
+function HomePage({ user, onLogout, showWelcomeOnLoad }) {
+  const [activeTab, setActiveTab] = useState("hot");
+  const [showWelcomePopup, setShowWelcomePopup] = useState(false);
+  const [gamePopup, setGamePopup] = useState(null);
 
   const balance = Number(user?.balance ?? 0);
+
+  // প্রথমবার স্পিন শেষে লগইন করলে পপআপ দেখাবে
+  useEffect(() => {
+    if (showWelcomeOnLoad) {
+      setShowWelcomePopup(true);
+    }
+  }, [showWelcomeOnLoad]);
+
+  const scrollToCategory = (catId) => {
+    setActiveTab(catId);
+    const el = document.getElementById(`section-${catId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  const handleGameClick = (gameName) => {
+    setGamePopup(gameName);
+  };
 
   return (
     <div className="hp-root">
       <style>{`
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { background-color: #0b0e14; color: #fff; font-family: "Segoe UI", Roboto, sans-serif; }
-        .hp-root { min-height: 100vh; background-color: #0b0e14; padding-bottom: 70px; }
+        .hp-root { min-height: 100vh; background-color: #0b0e14; padding-bottom: 75px; }
 
         /* Top Header */
         .hp-topbar {
@@ -20,6 +153,9 @@ function HomePage({ user, onLogout }) {
           padding: 10px 12px;
           background: linear-gradient(90deg, #0f1722, #111827);
           border-bottom: 1px solid #1e293b;
+          position: sticky;
+          top: 0;
+          z-index: 50;
         }
         .hp-logo {
           display: flex;
@@ -35,7 +171,7 @@ function HomePage({ user, onLogout }) {
         .hp-wallet {
           display: flex;
           align-items: center;
-          gap: 6px;
+          gap: 5px;
           background: #111827;
           border: 1px solid #334155;
           border-radius: 20px;
@@ -45,175 +181,141 @@ function HomePage({ user, onLogout }) {
           color: #facc15;
         }
         .hp-wallet-dot {
-          width: 12px;
-          height: 12px;
+          width: 10px;
+          height: 10px;
           border-radius: 50%;
-          background: radial-gradient(circle, #ef4444, #7f1d1d);
+          background: #22c55e;
           display: inline-block;
         }
-        .hp-login-pill {
+        .hp-deposit-pill {
           background: transparent;
           color: #facc15;
           border: 1px solid #eab308;
-          padding: 6px 14px;
-          border-radius: 20px;
+          padding: 6px 12px;
+          border-radius: 8px;
           font-size: 13px;
           font-weight: 700;
+          cursor: pointer;
         }
 
-        /* Main Banner */
-        .hp-banner {
-          margin: 10px 12px;
-          border-radius: 14px;
-          overflow: hidden;
-          position: relative;
-          height: 150px;
-          background: linear-gradient(135deg, #4c1d95, #1e1b4b 55%, #7c2d12);
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          padding: 14px;
-          border: 1px solid #6d28d9;
-        }
-        .hp-banner-text {
-          text-align: right;
-          z-index: 2;
-        }
-        .hp-banner-title {
-          font-size: 28px;
-          font-weight: 900;
-          color: #facc15;
-          line-height: 1.1;
-          text-shadow: 0 2px 10px rgba(0,0,0,0.7);
-        }
-        .hp-banner-sub {
-          margin-top: 6px;
-          font-size: 15px;
-          font-weight: 800;
-          color: #fde68a;
-        }
-
-        /* Notice */
-        .hp-notice {
-          margin: 10px 12px;
-          padding: 9px 12px;
-          background: #111827;
-          border-radius: 10px;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          border-left: 3px solid #eab308;
-        }
-        .hp-notice-text {
-          font-size: 12px;
-          color: #fde68a;
-          font-weight: 600;
-        }
-
-        /* Category Tabs */
+        /* Horizontal Category Tabs */
         .hp-tabs {
           display: flex;
           gap: 8px;
-          padding: 12px;
+          padding: 10px 10px;
           overflow-x: auto;
           scrollbar-width: none;
+          background: #0f1722;
+          border-bottom: 1px solid #1e293b;
         }
         .hp-tabs::-webkit-scrollbar { display: none; }
         .hp-tab {
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 4px;
-          min-width: 62px;
-          background: #111827;
-          border: 1px solid #1e293b;
-          border-radius: 12px;
-          padding: 8px 6px;
+          gap: 3px;
+          min-width: 58px;
+          background: transparent;
+          border: none;
+          padding: 4px 6px;
           color: #94a3b8;
           font-size: 11px;
           font-weight: 700;
           cursor: pointer;
+          position: relative;
         }
-        .hp-tab.active {
-          color: #facc15;
-          border-color: #eab308;
-          background: #1a1406;
+        .hp-tab.active { color: #facc15; }
+        .hp-tab.active::after {
+          content: "";
+          position: absolute;
+          bottom: -4px;
+          width: 36px;
+          height: 3px;
+          background: #facc15;
+          border-radius: 2px;
         }
         .hp-tab-icon { font-size: 20px; }
 
-        /* Games */
+        /* Section */
+        .hp-section { padding: 14px 10px 4px; }
         .hp-section-title {
           display: flex;
           align-items: center;
           gap: 6px;
-          padding: 6px 14px 10px;
-          font-size: 16px;
+          font-size: 17px;
           font-weight: 800;
-          color: #fde68a;
+          color: #ffffff;
+          margin-bottom: 10px;
         }
         .hp-grid {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
           gap: 8px;
-          padding: 0 12px;
         }
+
+        /* Game Card */
         .hp-game {
           border-radius: 12px;
           overflow: hidden;
           position: relative;
-          border: 1px solid #334155;
-          background: #111827;
           cursor: pointer;
           box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+          border: 1px solid #1e293b;
+          transition: transform 0.15s ease;
         }
+        .hp-game:active { transform: scale(0.97); }
+
         .hp-game-img {
-          height: 92px;
+          height: 105px;
           display: flex;
           align-items: center;
           justify-content: center;
-          font-size: 30px;
+          font-size: 38px;
+          position: relative;
         }
         .hp-game-info {
-          padding: 6px 4px 8px;
+          padding: 6px 4px;
           text-align: center;
-          background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+          background: #111827;
         }
         .hp-game-name {
           font-size: 11px;
           font-weight: 800;
           color: #fff;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
         }
-        .hp-game-spin {
-          font-size: 10px;
-          color: #fde68a;
-          font-weight: 700;
+        .hp-game-provider {
+          font-size: 9px;
+          color: #94a3b8;
           margin-top: 2px;
         }
         .hp-tag {
           position: absolute;
-          top: 4px;
-          left: 4px;
+          top: 5px;
+          right: 5px;
           font-size: 9px;
-          font-weight: 800;
+          font-weight: 900;
           padding: 2px 6px;
           border-radius: 6px;
-          color: #fff;
+          background: rgba(0,0,0,0.65);
+          color: #facc15;
+          border: 1px solid #facc15;
         }
-        .hp-tag-hot { background: #dc2626; }
-        .hp-tag-new { background: #2563eb; }
         .hp-star {
           position: absolute;
           top: 5px;
-          right: 5px;
-          background: rgba(0,0,0,0.55);
-          border-radius: 50%;
+          left: 5px;
           width: 20px;
           height: 20px;
+          border-radius: 50%;
+          background: rgba(0,0,0,0.55);
           display: flex;
           align-items: center;
           justify-content: center;
           font-size: 10px;
-          color: #fde68a;
+          color: #cbd5e1;
         }
 
         /* Bottom Nav */
@@ -222,7 +324,7 @@ function HomePage({ user, onLogout }) {
           bottom: 0;
           left: 0;
           right: 0;
-          height: 62px;
+          height: 64px;
           background: #0f1722;
           border-top: 1px solid #1e293b;
           display: flex;
@@ -244,8 +346,8 @@ function HomePage({ user, onLogout }) {
         .hp-nav-item.active { color: #facc15; }
         .hp-nav-icon { font-size: 19px; }
         .hp-nav-center {
-          width: 50px;
-          height: 50px;
+          width: 52px;
+          height: 52px;
           border-radius: 50%;
           background: radial-gradient(circle, #10b981, #047857);
           display: flex;
@@ -255,7 +357,7 @@ function HomePage({ user, onLogout }) {
           border: 4px solid #0b0e14;
           color: #fff;
           font-weight: 900;
-          font-size: 19px;
+          font-size: 20px;
           box-shadow: 0 0 16px rgba(16,185,129,0.6);
         }
 
@@ -288,10 +390,7 @@ function HomePage({ user, onLogout }) {
           line-height: 1.7;
           margin: 12px 0 20px;
         }
-        .hp-popup-btn-row {
-          display: flex;
-          gap: 10px;
-        }
+        .hp-popup-btn-row { display: flex; gap: 10px; }
         .hp-popup-btn-deposit {
           flex: 1;
           background: linear-gradient(135deg, #10b981, #059669);
@@ -315,6 +414,33 @@ function HomePage({ user, onLogout }) {
           cursor: pointer;
         }
 
+        /* Game Lock Popup */
+        .game-popup-box {
+          width: 100%;
+          max-width: 350px;
+          background: linear-gradient(145deg, #1e1b4b, #0f0a2e);
+          border: 2px solid #a855f7;
+          border-radius: 22px;
+          padding: 28px 22px;
+          text-align: center;
+          box-shadow: 0 0 40px rgba(168, 85, 247, 0.55);
+          animation: hpPopUp 0.35s ease-out;
+        }
+        .game-popup-game-name {
+          color: #c4b5fd;
+          font-size: 14px;
+          font-weight: 700;
+          margin-bottom: 10px;
+        }
+        .game-popup-big-text {
+          color: #facc15;
+          font-size: 19px;
+          font-weight: 900;
+          line-height: 1.6;
+          margin-bottom: 20px;
+          text-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
+        }
+
         @keyframes hpPopUp {
           0% { transform: scale(0.7); opacity: 0; }
           100% { transform: scale(1); opacity: 1; }
@@ -330,133 +456,77 @@ function HomePage({ user, onLogout }) {
         <div className="hp-right">
           <div className="hp-wallet">
             <span className="hp-wallet-dot"></span>
-            ৳ {balance.toFixed(2)}
+            {balance.toFixed(2)}
           </div>
-          <button className="hp-login-pill" onClick={onLogout}>
-            লগআউট
-          </button>
+          <button className="hp-deposit-pill">ডিপোজিট</button>
         </div>
       </div>
 
-      {/* BANNER */}
-      <div className="hp-banner">
-        <div className="hp-banner-text">
-          <div className="hp-banner-title">10 Spin</div>
-          <div className="hp-banner-sub">এখন মোবাইলেই</div>
-        </div>
-      </div>
-
-      {/* NOTICE */}
-      <div className="hp-notice">
-        <span>🔔</span>
-        <span className="hp-notice-text">
-          টপ আপ করুন সাথে এক্সক্লুসিভ বোনাস পান 🎁
-        </span>
-      </div>
-
-      {/* TABS */}
+      {/* CATEGORY TABS */}
       <div className="hp-tabs">
-        <div className="hp-tab active"><span className="hp-tab-icon">🏠</span>গেমস</div>
-        <div className="hp-tab"><span className="hp-tab-icon">🎰</span>স্লট</div>
-        <div className="hp-tab"><span className="hp-tab-icon">🏃</span>ক্র্যাশ</div>
-        <div className="hp-tab"><span className="hp-tab-icon">🎲</span>লাইভ</div>
-        <div className="hp-tab"><span className="hp-tab-icon">⚽</span>স্পোর্টস</div>
-        <div className="hp-tab"><span className="hp-tab-icon">🎧</span>সাপোর্ট</div>
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat.id}
+            className={`hp-tab ${activeTab === cat.id ? "active" : ""}`}
+            onClick={() => scrollToCategory(cat.id)}
+          >
+            <span className="hp-tab-icon">{cat.icon}</span>
+            {cat.label}
+          </button>
+        ))}
       </div>
 
-      <div className="hp-section-title">
-        <span>🔥</span> 10 Spin গেমস
-      </div>
-
-      {/* GAMES */}
-      <div className="hp-grid">
-        <div className="hp-game">
-          <span className="hp-star">★</span>
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#16a34a,#facc15)" }}>👑</div>
-          <div className="hp-game-info">
-            <div className="hp-game-name">সুপার এইস</div>
-            <div className="hp-game-spin">10 Spin</div>
+      {/* SECTIONS */}
+      {GAMES_DATA.map((section) => (
+        <div
+          key={section.id}
+          id={`section-${section.id}`}
+          className="hp-section"
+        >
+          <div className="hp-section-title">{section.title}</div>
+          <div className="hp-grid">
+            {section.games.map((game, idx) => (
+              <div
+                key={idx}
+                className="hp-game"
+                onClick={() => handleGameClick(game.name)}
+              >
+                <span className="hp-star">★</span>
+                {game.tag && <span className="hp-tag">{game.tag}</span>}
+                <div
+                  className="hp-game-img"
+                  style={{ background: game.color }}
+                >
+                  {game.icon}
+                </div>
+                <div className="hp-game-info">
+                  <div className="hp-game-name">{game.name}</div>
+                  <div className="hp-game-provider">{game.provider}</div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
-
-        <div className="hp-game">
-          <span className="hp-star">★</span>
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#111827,#ef4444)" }}>✈️</div>
-          <div className="hp-game-info" style={{ background: "linear-gradient(180deg,#16a34a,#14532d)" }}>
-            <div className="hp-game-name">এভিয়েটর</div>
-            <div className="hp-game-spin">10 Spin</div>
-          </div>
-        </div>
-
-        <div className="hp-game">
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#f59e0b,#b45309)" }}>🦁</div>
-          <div className="hp-game-info" style={{ background: "linear-gradient(180deg,#f97316,#9a3412)" }}>
-            <div className="hp-game-name">ফরচুন জেমস</div>
-            <div className="hp-game-spin">10 Spin</div>
-          </div>
-        </div>
-
-        <div className="hp-game">
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#1d4ed8,#dc2626)" }}>🥊</div>
-          <div className="hp-game-info">
-            <div className="hp-game-name">বক্সিং কিং</div>
-            <div className="hp-game-spin">10 Spin</div>
-          </div>
-        </div>
-
-        <div className="hp-game">
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#16a34a,#065f46)" }}>💵</div>
-          <div className="hp-game-info" style={{ background: "linear-gradient(180deg,#16a34a,#14532d)" }}>
-            <div className="hp-game-name">মানি কামিং</div>
-            <div className="hp-game-spin">10 Spin</div>
-          </div>
-        </div>
-
-        <div className="hp-game">
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#f59e0b,#78350f)" }}>🤠</div>
-          <div className="hp-game-info" style={{ background: "linear-gradient(180deg,#2563eb,#1e3a8a)" }}>
-            <div className="hp-game-name">কাউবয় উইন</div>
-            <div className="hp-game-spin">10 Spin</div>
-          </div>
-        </div>
-
-        <div className="hp-game">
-          <span className="hp-tag hp-tag-hot">HOT</span>
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#7c3aed,#f59e0b)" }}>🐯</div>
-          <div className="hp-game-info" style={{ background: "linear-gradient(180deg,#7c3aed,#4c1d95)" }}>
-            <div className="hp-game-name">টাইগার ফরচুন</div>
-            <div className="hp-game-spin">10 Spin</div>
-          </div>
-        </div>
-
-        <div className="hp-game">
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#15803d,#b91c1c)" }}>🎡</div>
-          <div className="hp-game-info" style={{ background: "linear-gradient(180deg,#16a34a,#14532d)" }}>
-            <div className="hp-game-name">Crazy Time A</div>
-            <div className="hp-game-spin">10 Spin</div>
-          </div>
-        </div>
-
-        <div className="hp-game">
-          <span className="hp-tag hp-tag-new">NEW</span>
-          <div className="hp-game-img" style={{ background: "linear-gradient(135deg,#16a34a,#facc15)" }}>👑</div>
-          <div className="hp-game-info" style={{ background: "linear-gradient(180deg,#a855f7,#581c87)" }}>
-            <div className="hp-game-name">Super Ace</div>
-            <div className="hp-game-spin">10 Spin</div>
-          </div>
-        </div>
-      </div>
+      ))}
 
       {/* BOTTOM NAV */}
       <div className="hp-bottom-nav">
-        <div className="hp-nav-item active"><span className="hp-nav-icon">🏠</span>হোম</div>
-        <div className="hp-nav-item"><span className="hp-nav-icon">🎁</span>প্রমোশন</div>
+        <div className="hp-nav-item active">
+          <span className="hp-nav-icon">🏠</span>হোম
+        </div>
+        <div className="hp-nav-item">
+          <span className="hp-nav-icon">🎁</span>প্রমোশন
+        </div>
         <div className="hp-nav-center">৳</div>
-        <div className="hp-nav-item"><span className="hp-nav-icon">🏆</span>পুরস্কার</div>
-        <div className="hp-nav-item"><span className="hp-nav-icon">👤</span>সাপোর্ট</div>
+        <div className="hp-nav-item">
+          <span className="hp-nav-icon">🏆</span>পুরস্কার
+        </div>
+        <div className="hp-nav-item" onClick={onLogout}>
+          <span className="hp-nav-icon">👤</span>লগআউট
+        </div>
       </div>
 
-      {/* WELCOME POPUP */}
+      {/* WELCOME POPUP (শুধু প্রথমবার) */}
       {showWelcomePopup && (
         <div className="hp-popup-overlay">
           <div className="hp-popup-box">
@@ -469,6 +539,28 @@ function HomePage({ user, onLogout }) {
               <button
                 className="hp-popup-btn-cancel"
                 onClick={() => setShowWelcomePopup(false)}
+              >
+                বাতিল
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* GAME LOCK POPUP */}
+      {gamePopup && (
+        <div className="hp-popup-overlay">
+          <div className="game-popup-box">
+            <div style={{ fontSize: 44 }}>🔒</div>
+            <div className="game-popup-game-name">{gamePopup}</div>
+            <div className="game-popup-big-text">
+              পুরস্কারের টাকা দিয়ে গেম খেলতে আপনাকে সর্বনিম্ন ৩০০ টাকা ডিপোজিট করে গেম আনলক করতে হবে
+            </div>
+            <div className="hp-popup-btn-row">
+              <button className="hp-popup-btn-deposit">ডিপোজিট</button>
+              <button
+                className="hp-popup-btn-cancel"
+                onClick={() => setGamePopup(null)}
               >
                 বাতিল
               </button>
