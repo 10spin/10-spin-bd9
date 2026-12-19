@@ -6,10 +6,18 @@ import HomePage from "./HomePage";
 function LoginPage() {
   const [showPopup, setShowPopup] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
 
+  // Registration states
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Login states
+  const [loginUsername, setLoginUsername] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
 
   const [resultPopup, setResultPopup] = useState(false);
   const [resultMessage, setResultMessage] = useState("");
@@ -27,6 +35,7 @@ function LoginPage() {
     return () => clearTimeout(timer);
   }, []);
 
+  // ================= REGISTER =================
   const handleRegister = async () => {
     if (loading) return;
 
@@ -126,6 +135,43 @@ function LoginPage() {
     setResultPopup(false);
   };
 
+  // ================= LOGIN =================
+  const handleLoginSubmit = async () => {
+    setLoginError("");
+    if (!loginUsername || !loginPassword) {
+      setLoginError("দয়া করে ইউজারনেম ও পাসওয়ার্ড দিন।");
+      return;
+    }
+
+    setLoginLoading(true);
+
+    try {
+      const { data, error } = await supabase
+        .from("users")
+        .select("*")
+        .eq("username", loginUsername.trim())
+        .eq("password", loginPassword)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        setLoginError("ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।");
+        setLoginLoading(false);
+        return;
+      }
+
+      setLoginLoading(false);
+      setShowLoginModal(false);
+      setLoginUsername("");
+      setLoginPassword("");
+      setLoggedInUser(data);
+    } catch (err) {
+      setLoginError("লগইন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      setLoginLoading(false);
+    }
+  };
+
   return (
     <div className="home-page">
       <style>{`
@@ -194,6 +240,7 @@ function LoginPage() {
         .form-label { display: block; color: #cbd5e1; font-size: 13px; margin-bottom: 5px; font-weight: 600; }
         .form-input { width: 100%; padding: 11px 12px; background: #1e293b; border: 1px solid #475569; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
         .form-input:focus { border-color: #eab308; }
+        .form-error { color: #ef4444; font-size: 13px; text-align: center; margin: 8px 0; font-weight: 600; }
         .form-btn-row { display: flex; gap: 10px; margin-top: 16px; }
         .form-btn-submit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
         .form-btn-submit:disabled, .form-btn-cancel:disabled { opacity: 0.7; cursor: not-allowed; }
@@ -231,8 +278,21 @@ function LoginPage() {
               <span style={{ fontWeight: 800, color: "#facc15", fontSize: "18px" }}>10 Spin</span>
             </div>
             <div className="header-btns">
-              <button className="btn-login-top">লগইন</button>
-              <button className="btn-register-top" onClick={() => { setShowPopup(false); setShowRegister(true); }}>নিবন্ধন</button>
+              <button
+                className="btn-login-top"
+                onClick={() => setShowLoginModal(true)}
+              >
+                লগইন
+              </button>
+              <button
+                className="btn-register-top"
+                onClick={() => {
+                  setShowPopup(false);
+                  setShowRegister(true);
+                }}
+              >
+                নিবন্ধন
+              </button>
               <span className="search-icon">🔍</span>
             </div>
           </div>
@@ -281,7 +341,13 @@ function LoginPage() {
             <div className="nav-item"><span className="nav-icon">🎁</span><span>প্রমোশন</span></div>
             <div className="nav-center-btn">৳</div>
             <div className="nav-item"><span className="nav-icon">🏆</span><span>পুরস্কার</span></div>
-            <div className="nav-item"><span className="nav-icon">👤</span><span>সদস্যরা</span></div>
+            <div
+              className="nav-item"
+              onClick={() => setShowLoginModal(true)}
+            >
+              <span className="nav-icon">👤</span>
+              <span>সদস্যরা</span>
+            </div>
           </div>
 
           {showPopup && (
@@ -290,13 +356,30 @@ function LoginPage() {
                 <div className="popup-icon">🎁</div>
                 <div className="popup-title">প্রিয় গ্রাহক, একদম ফ্রিতে ১০ টি স্পিন পেতে এখনি রেজিস্ট্রেশন করুন!</div>
                 <div className="popup-btn-row">
-                  <button className="popup-btn-reg" onClick={() => { setShowPopup(false); setShowRegister(true); }}>রেজিস্টার</button>
-                  <button className="popup-btn-login" onClick={() => setShowPopup(false)}>লগইন</button>
+                  <button
+                    className="popup-btn-reg"
+                    onClick={() => {
+                      setShowPopup(false);
+                      setShowRegister(true);
+                    }}
+                  >
+                    রেজিস্টার
+                  </button>
+                  <button
+                    className="popup-btn-login"
+                    onClick={() => {
+                      setShowPopup(false);
+                      setShowLoginModal(true);
+                    }}
+                  >
+                    লগইন
+                  </button>
                 </div>
               </div>
             </div>
           )}
 
+          {/* Registration Form */}
           {showRegister && (
             <div className="form-overlay">
               <div className="form-box">
@@ -304,24 +387,123 @@ function LoginPage() {
 
                 <div className="form-group">
                   <label className="form-label">ব্যবহারকারীর নাম</label>
-                  <input className="form-input" type="text" placeholder="ইউজারনেম লিখুন" value={username} disabled={loading} onChange={(e) => setUsername(e.target.value)} />
+                  <input
+                    className="form-input"
+                    type="text"
+                    placeholder="ইউজারনেম লিখুন"
+                    value={username}
+                    disabled={loading}
+                    onChange={(e) => setUsername(e.target.value)}
+                  />
                 </div>
 
                 <div className="form-group">
                   <label className="form-label">পাসওয়ার্ড</label>
-                  <input className="form-input" type="password" placeholder="পাসওয়ার্ড লিখুন" value={password} disabled={loading} onChange={(e) => setPassword(e.target.value)} />
+                  <input
+                    className="form-input"
+                    type="password"
+                    placeholder="পাসওয়ার্ড লিখুন"
+                    value={password}
+                    disabled={loading}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
                 </div>
 
                 <div className="form-group">
                   <label className="form-label">কনফার্ম পাসওয়ার্ড</label>
-                  <input className="form-input" type="password" placeholder="আবার পাসওয়ার্ড লিখুন" value={confirmPassword} disabled={loading} onChange={(e) => setConfirmPassword(e.target.value)} />
+                  <input
+                    className="form-input"
+                    type="password"
+                    placeholder="আবার পাসওয়ার্ড লিখুন"
+                    value={confirmPassword}
+                    disabled={loading}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
                 </div>
 
                 <div className="form-btn-row">
-                  <button className="form-btn-submit" onClick={handleRegister} disabled={loading}>
-                    {loading ? (<><span className="btn-spinner"></span><span>চেক করা হচ্ছে...</span></>) : ("কনফার্ম করুন")}
+                  <button
+                    className="form-btn-submit"
+                    onClick={handleRegister}
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <>
+                        <span className="btn-spinner"></span>
+                        <span>চেক করা হচ্ছে...</span>
+                      </>
+                    ) : (
+                      "কনফার্ম করুন"
+                    )}
                   </button>
-                  <button className="form-btn-cancel" onClick={handleCancelForm} disabled={loading}>বাতিল</button>
+                  <button
+                    className="form-btn-cancel"
+                    onClick={handleCancelForm}
+                    disabled={loading}
+                  >
+                    বাতিল
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Login Form Modal */}
+          {showLoginModal && (
+            <div className="form-overlay">
+              <div className="form-box">
+                <div className="form-title">লগইন ফর্ম</div>
+
+                <div className="form-group">
+                  <label className="form-label">ব্যবহারকারীর নাম</label>
+                  <input
+                    className="form-input"
+                    type="text"
+                    placeholder="ইউজারনেম লিখুন"
+                    value={loginUsername}
+                    onChange={(e) => setLoginUsername(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">পাসওয়ার্ড</label>
+                  <input
+                    className="form-input"
+                    type="password"
+                    placeholder="পাসওয়ার্ড লিখুন"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                  />
+                </div>
+
+                {loginError && <div className="form-error">{loginError}</div>}
+
+                <div className="form-btn-row">
+                  <button
+                    className="form-btn-submit"
+                    onClick={handleLoginSubmit}
+                    disabled={loginLoading}
+                  >
+                    {loginLoading ? (
+                      <>
+                        <span className="btn-spinner"></span>
+                        <span>অপেক্ষা...</span>
+                      </>
+                    ) : (
+                      "লগইন"
+                    )}
+                  </button>
+                  <button
+                    className="form-btn-cancel"
+                    onClick={() => {
+                      setShowLoginModal(false);
+                      setLoginError("");
+                      setLoginUsername("");
+                      setLoginPassword("");
+                    }}
+                  >
+                    বাতিল
+                  </button>
                 </div>
               </div>
             </div>
@@ -332,7 +514,12 @@ function LoginPage() {
               <div className="result-box error">
                 <div className="result-icon">⚠️</div>
                 <div className="result-title">{resultMessage}</div>
-                <button className="result-btn error" onClick={() => setResultPopup(false)}>ঠিক আছে</button>
+                <button
+                  className="result-btn error"
+                  onClick={() => setResultPopup(false)}
+                >
+                  ঠিক আছে
+                </button>
               </div>
             </div>
           )}
@@ -341,8 +528,12 @@ function LoginPage() {
             <div className="result-overlay">
               <div className="result-box success">
                 <div className="result-icon">🎉</div>
-                <div className="result-title">আপনার অ্যাকাউন্ট সফল হয়েছে, আপনি ১০ টি স্পিন ফ্রি পেয়েছেন!</div>
-                <button className="result-btn success" onClick={handleSpinNow}>স্পিন করুন</button>
+                <div className="result-title">
+                  আপনার অ্যাকাউন্ট সফল হয়েছে, আপনি ১০ টি স্পিন ফ্রি পেয়েছেন!
+                </div>
+                <button className="result-btn success" onClick={handleSpinNow}>
+                  স্পিন করুন
+                </button>
               </div>
             </div>
           )}
