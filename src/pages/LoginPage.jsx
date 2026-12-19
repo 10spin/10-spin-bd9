@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
 import SpinWheel from "../components/SpinWheel";
+import HomePage from "./HomePage";
 
 function LoginPage() {
   const [showPopup, setShowPopup] = useState(false);
@@ -17,6 +18,7 @@ function LoginPage() {
 
   const [registeredUser, setRegisteredUser] = useState(null);
   const [showWheel, setShowWheel] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -216,134 +218,146 @@ function LoginPage() {
         @keyframes spin { to { transform: rotate(360deg); } }
       `}</style>
 
-      <div className="top-bar">
-        <div className="logo-area">
-          <span className="menu-icon">☰</span>
-          <span style={{ fontWeight: 800, color: "#facc15", fontSize: "18px" }}>10 Spin</span>
-        </div>
-        <div className="header-btns">
-          <button className="btn-login-top">লগইন</button>
-          <button className="btn-register-top" onClick={() => { setShowPopup(false); setShowRegister(true); }}>নিবন্ধন</button>
-          <span className="search-icon">🔍</span>
-        </div>
-      </div>
-
-      <div className="promo-banner">
-        <div className="promo-title">সদস্য দিবস পুরস্কার</div>
-        <div className="promo-sub">প্রতি মাসে 1 - 11 - 21</div>
-        <div className="dots">
-          <span className="dot"></span><span className="dot active"></span><span className="dot"></span><span className="dot"></span><span className="dot"></span>
-        </div>
-      </div>
-
-      <div className="notice-bar">
-        <span className="notice-text">🔔 10SPIN সর্বশেষ পুরস্কার 🎉</span>
-        <span className="mail-icon">✉️</span>
-      </div>
-
-      <div className="category-tabs">
-        <div className="tab-item active"><span className="tab-icon">🔥</span><span>গরম</span></div>
-        <div className="tab-item"><span className="tab-icon">🎰</span><span>স্লট</span></div>
-        <div className="tab-item"><span className="tab-icon">🎣</span><span>ফিশিং</span></div>
-        <div className="tab-item"><span className="tab-icon">🎥</span><span>লাইভ</span></div>
-        <div className="tab-item"><span className="tab-icon">⚽</span><span>স্পোর্টস</span></div>
-        <div className="tab-item"><span className="tab-icon">🎲</span><span>ই-গেম</span></div>
-      </div>
-
-      <div className="section-title"><span>🔥</span><span>গরম খেলা</span></div>
-
-      <div className="game-grid">
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#7c3aed,#ec4899)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👑</div><div className="game-info"><div className="game-name">সুপার এইস</div><div className="game-provider">Jili</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#991b1b,#dc2626)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>✈️</div><div className="game-info"><div className="game-name">এভিয়েটর</div><div className="game-provider">Scribe</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#0e7490,#06b6d4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👸</div><div className="game-info"><div className="game-name">ইনকা রাণী ২</div><div className="game-provider">FA CHAI</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#15803d,#84cc16)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💎</div><div className="game-info"><div className="game-name">ফরচুন জেমস</div><div className="game-provider">Jili</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#b91c1c,#f97316)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>🥊</div><div className="game-info"><div className="game-name">বক্সিং কিং</div><div className="game-provider">Jili</div></div></div>
-        <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#0d9488,#22c55e)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💵</div><div className="game-info"><div className="game-name">মানি কামিং</div><div className="game-provider">Jili</div></div></div>
-      </div>
-
-      <div className="floating-btns">
-        <div className="float-btn float-fb">f</div>
-        <div className="float-btn float-tg">✈</div>
-        <div className="float-btn float-cs">🎧</div>
-      </div>
-
-      <div className="bottom-nav">
-        <div className="nav-item active"><span className="nav-icon">🏠</span><span>হোম</span></div>
-        <div className="nav-item"><span className="nav-icon">🎁</span><span>প্রমোশন</span></div>
-        <div className="nav-center-btn">৳</div>
-        <div className="nav-item"><span className="nav-icon">🏆</span><span>পুরস্কার</span></div>
-        <div className="nav-item"><span className="nav-icon">👤</span><span>সদস্যরা</span></div>
-      </div>
-
-      {showPopup && (
-        <div className="popup-overlay">
-          <div className="popup-box">
-            <div className="popup-icon">🎁</div>
-            <div className="popup-title">প্রিয় গ্রাহক, একদম ফ্রিতে ১০ টি স্পিন পেতে এখনি রেজিস্ট্রেশন করুন!</div>
-            <div className="popup-btn-row">
-              <button className="popup-btn-reg" onClick={() => { setShowPopup(false); setShowRegister(true); }}>রেজিস্টার</button>
-              <button className="popup-btn-login" onClick={() => setShowPopup(false)}>লগইন</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showRegister && (
-        <div className="form-overlay">
-          <div className="form-box">
-            <div className="form-title">রেজিস্ট্রেশন ফর্ম</div>
-
-            <div className="form-group">
-              <label className="form-label">ব্যবহারকারীর নাম</label>
-              <input className="form-input" type="text" placeholder="ইউজারনেম লিখুন" value={username} disabled={loading} onChange={(e) => setUsername(e.target.value)} />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">পাসওয়ার্ড</label>
-              <input className="form-input" type="password" placeholder="পাসওয়ার্ড লিখুন" value={password} disabled={loading} onChange={(e) => setPassword(e.target.value)} />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">কনফার্ম পাসওয়ার্ড</label>
-              <input className="form-input" type="password" placeholder="আবার পাসওয়ার্ড লিখুন" value={confirmPassword} disabled={loading} onChange={(e) => setConfirmPassword(e.target.value)} />
-            </div>
-
-            <div className="form-btn-row">
-              <button className="form-btn-submit" onClick={handleRegister} disabled={loading}>
-                {loading ? (<><span className="btn-spinner"></span><span>চেক করা হচ্ছে...</span></>) : ("কনফার্ম করুন")}
-              </button>
-              <button className="form-btn-cancel" onClick={handleCancelForm} disabled={loading}>বাতিল</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {resultPopup && (
-        <div className="result-overlay">
-          <div className="result-box error">
-            <div className="result-icon">⚠️</div>
-            <div className="result-title">{resultMessage}</div>
-            <button className="result-btn error" onClick={() => setResultPopup(false)}>ঠিক আছে</button>
-          </div>
-        </div>
-      )}
-
-      {successPopup && (
-        <div className="result-overlay">
-          <div className="result-box success">
-            <div className="result-icon">🎉</div>
-            <div className="result-title">আপনার অ্যাকাউন্ট সফল হয়েছে, আপনি ১০ টি স্পিন ফ্রি পেয়েছেন!</div>
-            <button className="result-btn success" onClick={handleSpinNow}>স্পিন করুন</button>
-          </div>
-        </div>
-      )}
-
-      {showWheel && registeredUser && (
-        <SpinWheel
-          user={registeredUser}
-          onClose={() => setShowWheel(false)}
-          onUserUpdated={(updated) => setRegisteredUser(updated)}
+      {loggedInUser ? (
+        <HomePage
+          user={loggedInUser}
+          onLogout={() => setLoggedInUser(null)}
         />
+      ) : (
+        <>
+          <div className="top-bar">
+            <div className="logo-area">
+              <span className="menu-icon">☰</span>
+              <span style={{ fontWeight: 800, color: "#facc15", fontSize: "18px" }}>10 Spin</span>
+            </div>
+            <div className="header-btns">
+              <button className="btn-login-top">লগইন</button>
+              <button className="btn-register-top" onClick={() => { setShowPopup(false); setShowRegister(true); }}>নিবন্ধন</button>
+              <span className="search-icon">🔍</span>
+            </div>
+          </div>
+
+          <div className="promo-banner">
+            <div className="promo-title">সদস্য দিবস পুরস্কার</div>
+            <div className="promo-sub">প্রতি মাসে 1 - 11 - 21</div>
+            <div className="dots">
+              <span className="dot"></span><span className="dot active"></span><span className="dot"></span><span className="dot"></span><span className="dot"></span>
+            </div>
+          </div>
+
+          <div className="notice-bar">
+            <span className="notice-text">🔔 10SPIN সর্বশেষ পুরস্কার 🎉</span>
+            <span className="mail-icon">✉️</span>
+          </div>
+
+          <div className="category-tabs">
+            <div className="tab-item active"><span className="tab-icon">🔥</span><span>গরম</span></div>
+            <div className="tab-item"><span className="tab-icon">🎰</span><span>স্লট</span></div>
+            <div className="tab-item"><span className="tab-icon">🎣</span><span>ফিশিং</span></div>
+            <div className="tab-item"><span className="tab-icon">🎥</span><span>লাইভ</span></div>
+            <div className="tab-item"><span className="tab-icon">⚽</span><span>স্পোর্টস</span></div>
+            <div className="tab-item"><span className="tab-icon">🎲</span><span>ই-গেম</span></div>
+          </div>
+
+          <div className="section-title"><span>🔥</span><span>গরম খেলা</span></div>
+
+          <div className="game-grid">
+            <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#7c3aed,#ec4899)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👑</div><div className="game-info"><div className="game-name">সুপার এইস</div><div className="game-provider">Jili</div></div></div>
+            <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#991b1b,#dc2626)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>✈️</div><div className="game-info"><div className="game-name">এভিয়েটর</div><div className="game-provider">Scribe</div></div></div>
+            <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#0e7490,#06b6d4)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>👸</div><div className="game-info"><div className="game-name">ইনকা রাণী ২</div><div className="game-provider">FA CHAI</div></div></div>
+            <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#15803d,#84cc16)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💎</div><div className="game-info"><div className="game-name">ফরচুন জেমস</div><div className="game-provider">Jili</div></div></div>
+            <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#b91c1c,#f97316)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>🥊</div><div className="game-info"><div className="game-name">বক্সিং কিং</div><div className="game-provider">Jili</div></div></div>
+            <div className="game-card"><span className="star-badge">★</span><div style={{ height: 90, background: "linear-gradient(135deg,#0d9488,#22c55e)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24 }}>💵</div><div className="game-info"><div className="game-name">মানি কামিং</div><div className="game-provider">Jili</div></div></div>
+          </div>
+
+          <div className="floating-btns">
+            <div className="float-btn float-fb">f</div>
+            <div className="float-btn float-tg">✈</div>
+            <div className="float-btn float-cs">🎧</div>
+          </div>
+
+          <div className="bottom-nav">
+            <div className="nav-item active"><span className="nav-icon">🏠</span><span>হোম</span></div>
+            <div className="nav-item"><span className="nav-icon">🎁</span><span>প্রমোশন</span></div>
+            <div className="nav-center-btn">৳</div>
+            <div className="nav-item"><span className="nav-icon">🏆</span><span>পুরস্কার</span></div>
+            <div className="nav-item"><span className="nav-icon">👤</span><span>সদস্যরা</span></div>
+          </div>
+
+          {showPopup && (
+            <div className="popup-overlay">
+              <div className="popup-box">
+                <div className="popup-icon">🎁</div>
+                <div className="popup-title">প্রিয় গ্রাহক, একদম ফ্রিতে ১০ টি স্পিন পেতে এখনি রেজিস্ট্রেশন করুন!</div>
+                <div className="popup-btn-row">
+                  <button className="popup-btn-reg" onClick={() => { setShowPopup(false); setShowRegister(true); }}>রেজিস্টার</button>
+                  <button className="popup-btn-login" onClick={() => setShowPopup(false)}>লগইন</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showRegister && (
+            <div className="form-overlay">
+              <div className="form-box">
+                <div className="form-title">রেজিস্ট্রেশন ফর্ম</div>
+
+                <div className="form-group">
+                  <label className="form-label">ব্যবহারকারীর নাম</label>
+                  <input className="form-input" type="text" placeholder="ইউজারনেম লিখুন" value={username} disabled={loading} onChange={(e) => setUsername(e.target.value)} />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">পাসওয়ার্ড</label>
+                  <input className="form-input" type="password" placeholder="পাসওয়ার্ড লিখুন" value={password} disabled={loading} onChange={(e) => setPassword(e.target.value)} />
+                </div>
+
+                <div className="form-group">
+                  <label className="form-label">কনফার্ম পাসওয়ার্ড</label>
+                  <input className="form-input" type="password" placeholder="আবার পাসওয়ার্ড লিখুন" value={confirmPassword} disabled={loading} onChange={(e) => setConfirmPassword(e.target.value)} />
+                </div>
+
+                <div className="form-btn-row">
+                  <button className="form-btn-submit" onClick={handleRegister} disabled={loading}>
+                    {loading ? (<><span className="btn-spinner"></span><span>চেক করা হচ্ছে...</span></>) : ("কনফার্ম করুন")}
+                  </button>
+                  <button className="form-btn-cancel" onClick={handleCancelForm} disabled={loading}>বাতিল</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {resultPopup && (
+            <div className="result-overlay">
+              <div className="result-box error">
+                <div className="result-icon">⚠️</div>
+                <div className="result-title">{resultMessage}</div>
+                <button className="result-btn error" onClick={() => setResultPopup(false)}>ঠিক আছে</button>
+              </div>
+            </div>
+          )}
+
+          {successPopup && (
+            <div className="result-overlay">
+              <div className="result-box success">
+                <div className="result-icon">🎉</div>
+                <div className="result-title">আপনার অ্যাকাউন্ট সফল হয়েছে, আপনি ১০ টি স্পিন ফ্রি পেয়েছেন!</div>
+                <button className="result-btn success" onClick={handleSpinNow}>স্পিন করুন</button>
+              </div>
+            </div>
+          )}
+
+          {showWheel && registeredUser && (
+            <SpinWheel
+              user={registeredUser}
+              onClose={() => setShowWheel(false)}
+              onLoginSuccess={(userData) => {
+                setShowWheel(false);
+                setLoggedInUser(userData);
+              }}
+            />
+          )}
+        </>
       )}
     </div>
   );
