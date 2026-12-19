@@ -8,7 +8,6 @@ function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [email, setEmail] = useState("");
 
   const [errorMsg, setErrorMsg] = useState("");
   const [successPopup, setSuccessPopup] = useState(false);
@@ -24,7 +23,7 @@ function LoginPage() {
   const handleRegister = async () => {
     setErrorMsg("");
 
-    if (!username || !password || !confirmPassword || !email) {
+    if (!username || !password || !confirmPassword) {
       setErrorMsg("দয়া করে সব ঘর পূরণ করুন।");
       return;
     }
@@ -37,7 +36,7 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      // ১. ইউজারনেম চেক
+      // ইউজারনেম ডাটাবেজে আগে থেকে আছে কি না চেক
       const { data: usernameCheck } = await supabase
         .from("users")
         .select("username")
@@ -50,24 +49,10 @@ function LoginPage() {
         return;
       }
 
-      // ২. ইমেইল চেক
-      const { data: emailCheck } = await supabase
-        .from("users")
-        .select("email")
-        .eq("email", email)
-        .maybeSingle();
-
-      if (emailCheck) {
-        setErrorMsg("এই ইমেইলটি ইতিমধ্যে রেজিস্টার্ড। দয়া করে অন্য ইমেইল ব্যবহার করুন।");
-        setLoading(false);
-        return;
-      }
-
-      // ৩. নতুন ইউজার সেভ
+      // নতুন ইউজার সেভ
       const { error: insertError } = await supabase.from("users").insert([
         {
           username: username,
-          email: email,
           password: password,
         },
       ]);
@@ -86,23 +71,12 @@ function LoginPage() {
     }
   };
 
-  const handleSaveSuccess = () => {
+  const handleSpinNow = () => {
     setSuccessPopup(false);
     setShowRegister(false);
     setUsername("");
     setPassword("");
     setConfirmPassword("");
-    setEmail("");
-    setErrorMsg("");
-  };
-
-  const handleCancelSuccess = () => {
-    setSuccessPopup(false);
-    setShowRegister(false);
-    setUsername("");
-    setPassword("");
-    setConfirmPassword("");
-    setEmail("");
     setErrorMsg("");
   };
 
@@ -180,7 +154,6 @@ function LoginPage() {
         .form-btn-submit:disabled { opacity: 0.7; cursor: not-allowed; }
         .form-btn-cancel { flex: 1; background: #475569; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
 
-        /* Button Spinner */
         .btn-spinner {
           width: 18px;
           height: 18px;
@@ -191,8 +164,9 @@ function LoginPage() {
           display: inline-block;
         }
 
-        .success-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; border-radius: 20px; padding: 26px 20px; text-align: center; box-shadow: 0 0 30px rgba(16, 185, 129, 0.4); }
+        .success-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; border-radius: 20px; padding: 26px 20px; text-align: center; box-shadow: 0 0 30px rgba(16, 185, 129, 0.4); animation: popUp 0.35s ease-out; }
         .success-title { color: #10b981; font-size: 17px; font-weight: 800; line-height: 1.6; margin: 12px 0 20px; }
+        .spin-btn-full { width: 100%; background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes popUp { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -293,11 +267,6 @@ function LoginPage() {
               <input className="form-input" type="password" placeholder="আবার পাসওয়ার্ড লিখুন" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">ইমেইল</label>
-              <input className="form-input" type="email" placeholder="ইমেইল লিখুন" value={email} onChange={(e) => setEmail(e.target.value)} />
-            </div>
-
             {errorMsg && <div className="form-error">{errorMsg}</div>}
 
             <div className="form-btn-row">
@@ -322,12 +291,9 @@ function LoginPage() {
           <div className="success-box">
             <div className="popup-icon">🎉</div>
             <div className="success-title">
-              আপনার অ্যাকাউন্টটি সফলভাবে রেজিস্ট্রেশন হয়েছে এবং আপনি বিনামূল্যে ১০ টি ফ্রি স্পিন পেয়েছেন!
+              আপনার অ্যাকাউন্ট সফল হয়েছে, আপনি ১০ টি স্পিন ফ্রি পেয়েছেন!
             </div>
-            <div className="popup-btn-row">
-              <button className="popup-btn-reg" onClick={handleSaveSuccess}>সংরক্ষণ করুন</button>
-              <button className="form-btn-cancel" style={{ flex: 1, padding: "12px 8px" }} onClick={handleCancelSuccess}>বাতিল করুন</button>
-            </div>
+            <button className="spin-btn-full" onClick={handleSpinNow}>স্পিন করুন</button>
           </div>
         </div>
       )}
