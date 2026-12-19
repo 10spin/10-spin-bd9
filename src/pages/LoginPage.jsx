@@ -36,29 +36,36 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      // ইউজারনেম ডাটাবেজে আগে থেকে আছে কি না চেক
-      const { data: usernameCheck } = await supabase
+      // ১. ইউজারনেম ডাটাবেজে আছে কি না চেক
+      const { data: existingUser, error: selectError } = await supabase
         .from("users")
         .select("username")
         .eq("username", username)
         .maybeSingle();
 
-      if (usernameCheck) {
+      if (selectError) {
+        setErrorMsg("ডাটাবেজ চেক করতে সমস্যা: " + selectError.message);
+        setLoading(false);
+        return;
+      }
+
+      if (existingUser) {
         setErrorMsg("আপনার ইউজারনেমটি ইউনিক না, দয়া করে একটি ইউনিক ইউজারনেম বসান।");
         setLoading(false);
         return;
       }
 
-      // নতুন ইউজার সেভ
+      // ২. নতুন ইউজার সেভ
       const { error: insertError } = await supabase.from("users").insert([
         {
           username: username,
           password: password,
+          spins: 10,
         },
       ]);
 
       if (insertError) {
-        setErrorMsg("রেজিস্ট্রেশন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।");
+        setErrorMsg("রেজিস্ট্রেশন ব্যর্থ: " + insertError.message);
         setLoading(false);
         return;
       }
@@ -67,7 +74,7 @@ function LoginPage() {
       setSuccessPopup(true);
     } catch (err) {
       setLoading(false);
-      setErrorMsg("ইন্টারনেট বা সার্ভার সমস্যা হয়েছে। আবার চেষ্টা করুন।");
+      setErrorMsg("ইন্টারনেট বা সার্ভার সমস্যা: " + err.message);
     }
   };
 
@@ -148,7 +155,7 @@ function LoginPage() {
         .form-label { display: block; color: #cbd5e1; font-size: 13px; margin-bottom: 5px; font-weight: 600; }
         .form-input { width: 100%; padding: 11px 12px; background: #1e293b; border: 1px solid #475569; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
         .form-input:focus { border-color: #eab308; }
-        .form-error { color: #ef4444; font-size: 13px; text-align: center; margin: 10px 0; font-weight: 600; }
+        .form-error { color: #ef4444; font-size: 13px; text-align: center; margin: 10px 0; font-weight: 600; word-break: break-word; }
         .form-btn-row { display: flex; gap: 10px; margin-top: 16px; }
         .form-btn-submit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
         .form-btn-submit:disabled { opacity: 0.7; cursor: not-allowed; }
