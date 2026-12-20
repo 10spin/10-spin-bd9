@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import DepositPage from "./DepositPage";
+import { supabase } from "../supabaseClient";
 
 const GAMES_DATA = [
   {
@@ -137,14 +138,60 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [showAccountPage, setShowAccountPage] = useState(false);
   const [showDepositPage, setShowDepositPage] = useState(false);
 
-  const balance = Number(user?.balance ?? 0);
+  const [notifications, setNotifications] = useState([]);
+  const [activeNotif, setActiveNotif] = useState(null);
+  const [balance, setBalance] = useState(Number(user?.balance ?? 0));
+  const [hasDeposited, setHasDeposited] = useState(!!user?.has_deposited);
+
   const username = user?.username || "user";
 
   useEffect(() => {
-    if (showWelcomeOnLoad) {
+    if (showWelcomeOnLoad && !user?.has_deposited) {
       setShowWelcomePopup(true);
     }
-  }, [showWelcomeOnLoad]);
+  }, [showWelcomeOnLoad, user?.has_deposited]);
+
+  // ====== REAL-TIME USER DATA & NOTIFICATIONS ======
+  useEffect(() => {
+    if (!username || username === "user") return;
+
+    const checkData = async () => {
+      // ১. ইউজারের সর্বশেষ ব্যালেন্স ও has_deposited আনা
+      const { data: userData } = await supabase
+        .from("users")
+        .select("balance, has_deposited")
+        .eq("username", username)
+        .maybeSingle();
+
+      if (userData) {
+        setBalance(Number(userData.balance ?? 0));
+        setHasDeposited(!!userData.has_deposited);
+      }
+
+      // ২. অপঠিত নোটিফিকেশন আনা
+      const { data: notifs } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("username", username)
+        .eq("is_read", false)
+        .order("created_at", { ascending: false });
+
+      if (notifs && notifs.length > 0) {
+        setNotifications(notifs);
+        setActiveNotif(notifs[0]);
+        // সব অপঠিত নোটিফিকেশন read করে দেওয়া
+        await supabase
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("username", username)
+          .eq("is_read", false);
+      }
+    };
+
+    checkData();
+    const interval = setInterval(checkData, 4000);
+    return () => clearInterval(interval);
+  }, [username]);
 
   const scrollToCategory = (catId) => {
     setActiveTab(catId);
@@ -155,6 +202,10 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   };
 
   const handleGameClick = (gameName) => {
+    if (hasDeposited) {
+      alert(`"${gameName}" গেমটি খোলা হচ্ছে...`);
+      return;
+    }
     setGamePopup(gameName);
   };
 
@@ -168,7 +219,12 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
 
   // ============ DEPOSIT PAGE ============
   if (showDepositPage) {
-    return <DepositPage onBack={() => setShowDepositPage(false)} />;
+    return (
+      <DepositPage
+        user={{ ...user, balance, has_deposited: hasDeposited }}
+        onBack={() => setShowDepositPage(false)}
+      />
+    );
   }
 
   // ============ ACCOUNT PAGE ============
@@ -180,209 +236,32 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           body { background-color: #f1f5f9; color: #0f172a; font-family: "Segoe UI", Roboto, sans-serif; }
           .acc-root { min-height: 100vh; background: #f1f5f9; padding-bottom: 30px; }
 
-          .acc-topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 14px 16px;
-            background: linear-gradient(135deg, #292524, #0c0a09);
-            color: #fff;
-          }
-          .acc-back {
-            font-size: 24px;
-            cursor: pointer;
-            color: #fff;
-            background: none;
-            border: none;
-          }
-          .acc-title {
-            font-size: 17px;
-            font-weight: 800;
-          }
+          .acc-topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: linear-gradient(135deg, #292524, #0c0a09); color: #fff; }
+          .acc-back { font-size: 24px; cursor: pointer; color: #fff; background: none; border: none; }
+          .acc-title { font-size: 17px; font-weight: 800; }
           .acc-topbar-spacer { width: 24px; }
 
-          .acc-gold-card {
-            margin: -10px 14px 0;
-            border-radius: 20px;
-            background: linear-gradient(135deg, #fde68a 0%, #f5d06f 45%, #d4a017 100%);
-            padding: 18px 16px 16px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 8px 22px rgba(212, 160, 23, 0.45);
-            color: #3b2f0b;
-          }
-          .acc-gold-card::after {
-            content: "⭐";
-            position: absolute;
-            right: -6px;
-            top: 36px;
-            font-size: 110px;
-            opacity: 0.35;
-            color: #facc15;
-          }
-          .acc-signin-tag {
-            position: absolute;
-            top: 0;
-            right: 0;
-            background: linear-gradient(135deg, #dc2626, #991b1b);
-            color: #fff;
-            font-size: 12px;
-            font-weight: 800;
-            padding: 5px 12px;
-            border-bottom-left-radius: 12px;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-          }
-          .acc-profile-row {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            position: relative;
-            z-index: 2;
-          }
-          .acc-avatar {
-            width: 78px;
-            height: 78px;
-            border-radius: 50%;
-            border: 3px solid #fff;
-            background: linear-gradient(135deg, #fbcfe8, #e9d5ff);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 36px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-          }
+          .acc-gold-card { margin: -10px 14px 0; border-radius: 20px; background: linear-gradient(135deg, #fde68a 0%, #f5d06f 45%, #d4a017 100%); padding: 18px 16px 16px; position: relative; overflow: hidden; box-shadow: 0 8px 22px rgba(212, 160, 23, 0.45); color: #3b2f0b; }
+          .acc-gold-card::after { content: "⭐"; position: absolute; right: -6px; top: 36px; font-size: 110px; opacity: 0.35; color: #facc15; }
+          .acc-signin-tag { position: absolute; top: 0; right: 0; background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 12px; border-bottom-left-radius: 12px; display: flex; align-items: center; gap: 4px; }
+          .acc-profile-row { display: flex; align-items: center; gap: 14px; position: relative; z-index: 2; }
+          .acc-avatar { width: 78px; height: 78px; border-radius: 50%; border: 3px solid #fff; background: linear-gradient(135deg, #fbcfe8, #e9d5ff); display: flex; align-items: center; justify-content: center; font-size: 36px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
           .acc-info-col { flex: 1; }
-          .acc-vip-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            background: linear-gradient(135deg, #475569, #1e293b);
-            color: #fde68a;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 4px 10px;
-            border-radius: 14px;
-            margin-bottom: 6px;
-          }
-          .acc-username-row {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 19px;
-            font-weight: 900;
-            color: #1c1917;
-          }
-          .acc-copy-icon {
-            font-size: 14px;
-            opacity: 0.7;
-          }
-          .acc-join-date {
-            font-size: 11px;
-            font-weight: 700;
-            color: #57534e;
-            margin-top: 4px;
-          }
-          .acc-balance-row {
-            margin-top: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: relative;
-            z-index: 2;
-          }
-          .acc-balance {
-            font-size: 26px;
-            font-weight: 900;
-            color: #1c1917;
-          }
-          .acc-refresh {
-            font-size: 18px;
-            color: #78716c;
-          }
-          .acc-btn-row {
-            display: flex;
-            gap: 8px;
-            margin-top: 14px;
-            position: relative;
-            z-index: 2;
-          }
-          .acc-gold-btn {
-            flex: 1;
-            background: linear-gradient(180deg, #fff7e0, #fde68a);
-            border: 1px solid #d4a017;
-            color: #422006;
-            font-size: 12px;
-            font-weight: 800;
-            padding: 9px 4px;
-            border-radius: 18px;
-            cursor: pointer;
-          }
-          .acc-center-label {
-            display: inline-block;
-            margin: 18px 14px 10px;
-            padding: 4px 14px;
-            background: linear-gradient(135deg, #e5e7eb, #cbd5e1);
-            border-radius: 14px;
-            font-size: 12px;
-            font-weight: 800;
-            color: #334155;
-          }
-          .acc-menu-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 14px 6px;
-            padding: 6px 10px 20px;
-            background: #fff;
-            margin: 0 10px;
-            border-radius: 16px;
-            box-shadow: 0 4px 14px rgba(0,0,0,0.05);
-          }
-          .acc-menu-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            position: relative;
-            cursor: pointer;
-            padding: 4px 2px;
-          }
-          .acc-menu-icon-wrap {
-            width: 52px;
-            height: 52px;
-            border-radius: 50%;
-            background: linear-gradient(145deg, #fef3c7, #fde68a);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            box-shadow: 0 2px 8px rgba(212, 160, 23, 0.25);
-            border: 1px solid #fcd34d;
-          }
-          .acc-menu-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: #334155;
-            text-align: center;
-            line-height: 1.3;
-          }
-          .acc-badge {
-            position: absolute;
-            top: -2px;
-            right: 8px;
-            min-width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #ef4444;
-            color: #fff;
-            font-size: 10px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 4px;
-          }
+          .acc-vip-badge { display: inline-flex; align-items: center; gap: 4px; background: linear-gradient(135deg, #475569, #1e293b); color: #fde68a; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 14px; margin-bottom: 6px; }
+          .acc-username-row { display: flex; align-items: center; gap: 6px; font-size: 19px; font-weight: 900; color: #1c1917; }
+          .acc-copy-icon { font-size: 14px; opacity: 0.7; }
+          .acc-join-date { font-size: 11px; font-weight: 700; color: #57534e; margin-top: 4px; }
+          .acc-balance-row { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; position: relative; z-index: 2; }
+          .acc-balance { font-size: 26px; font-weight: 900; color: #1c1917; }
+          .acc-refresh { font-size: 18px; color: #78716c; }
+          .acc-btn-row { display: flex; gap: 8px; margin-top: 14px; position: relative; z-index: 2; }
+          .acc-gold-btn { flex: 1; background: linear-gradient(180deg, #fff7e0, #fde68a); border: 1px solid #d4a017; color: #422006; font-size: 12px; font-weight: 800; padding: 9px 4px; border-radius: 18px; cursor: pointer; }
+          .acc-center-label { display: inline-block; margin: 18px 14px 10px; padding: 4px 14px; background: linear-gradient(135deg, #e5e7eb, #cbd5e1); border-radius: 14px; font-size: 12px; font-weight: 800; color: #334155; }
+          .acc-menu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; padding: 6px 10px 20px; background: #fff; margin: 0 10px; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
+          .acc-menu-item { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; cursor: pointer; padding: 4px 2px; }
+          .acc-menu-icon-wrap { width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(145deg, #fef3c7, #fde68a); display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 2px 8px rgba(212, 160, 23, 0.25); border: 1px solid #fcd34d; }
+          .acc-menu-label { font-size: 11px; font-weight: 700; color: #334155; text-align: center; line-height: 1.3; }
+          .acc-badge { position: absolute; top: -2px; right: 8px; min-width: 18px; height: 18px; border-radius: 50%; background: #ef4444; color: #fff; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
         `}</style>
 
         <div className="acc-topbar">
@@ -453,299 +332,64 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         body { background-color: #0b0e14; color: #fff; font-family: "Segoe UI", Roboto, sans-serif; }
         .hp-root { min-height: 100vh; background-color: #0b0e14; padding-bottom: 75px; }
 
-        .hp-topbar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 10px 12px;
-          background: linear-gradient(90deg, #0f1722, #111827);
-          border-bottom: 1px solid #1e293b;
-          position: sticky;
-          top: 0;
-          z-index: 50;
-        }
-        .hp-logo {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 20px;
-          font-weight: 900;
-          color: #facc15;
-          text-shadow: 0 0 10px rgba(250, 204, 21, 0.6);
-        }
+        .hp-topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: linear-gradient(90deg, #0f1722, #111827); border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 50; }
+        .hp-logo { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 900; color: #facc15; text-shadow: 0 0 10px rgba(250, 204, 21, 0.6); }
         .hp-menu { font-size: 22px; color: #cbd5e1; }
         .hp-right { display: flex; align-items: center; gap: 8px; }
-        .hp-wallet {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-          background: #111827;
-          border: 1px solid #334155;
-          border-radius: 20px;
-          padding: 5px 10px;
-          font-size: 13px;
-          font-weight: 800;
-          color: #facc15;
-        }
-        .hp-wallet-dot {
-          width: 10px;
-          height: 10px;
-          border-radius: 50%;
-          background: #22c55e;
-          display: inline-block;
-        }
-        .hp-deposit-pill {
-          background: transparent;
-          color: #facc15;
-          border: 1px solid #eab308;
-          padding: 6px 12px;
-          border-radius: 8px;
-          font-size: 13px;
-          font-weight: 700;
-          cursor: pointer;
-        }
+        .hp-wallet { display: flex; align-items: center; gap: 5px; background: #111827; border: 1px solid #334155; border-radius: 20px; padding: 5px 10px; font-size: 13px; font-weight: 800; color: #facc15; }
+        .hp-wallet-dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block; }
+        .hp-deposit-pill { background: transparent; color: #facc15; border: 1px solid #eab308; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
 
-        .hp-tabs {
-          display: flex;
-          gap: 8px;
-          padding: 10px 10px;
-          overflow-x: auto;
-          scrollbar-width: none;
-          background: #0f1722;
-          border-bottom: 1px solid #1e293b;
-        }
+        .hp-tabs { display: flex; gap: 8px; padding: 10px 10px; overflow-x: auto; scrollbar-width: none; background: #0f1722; border-bottom: 1px solid #1e293b; }
         .hp-tabs::-webkit-scrollbar { display: none; }
-        .hp-tab {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 3px;
-          min-width: 58px;
-          background: transparent;
-          border: none;
-          padding: 4px 6px;
-          color: #94a3b8;
-          font-size: 11px;
-          font-weight: 700;
-          cursor: pointer;
-          position: relative;
-        }
+        .hp-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 58px; background: transparent; border: none; padding: 4px 6px; color: #94a3b8; font-size: 11px; font-weight: 700; cursor: pointer; position: relative; }
         .hp-tab.active { color: #facc15; }
-        .hp-tab.active::after {
-          content: "";
-          position: absolute;
-          bottom: -4px;
-          width: 36px;
-          height: 3px;
-          background: #facc15;
-          border-radius: 2px;
-        }
+        .hp-tab.active::after { content: ""; position: absolute; bottom: -4px; width: 36px; height: 3px; background: #facc15; border-radius: 2px; }
         .hp-tab-icon { font-size: 20px; }
 
         .hp-section { padding: 14px 10px 4px; }
-        .hp-section-title {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 17px;
-          font-weight: 800;
-          color: #ffffff;
-          margin-bottom: 10px;
-        }
-        .hp-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 8px;
-        }
+        .hp-section-title { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; color: #ffffff; margin-bottom: 10px; }
+        .hp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
-        .hp-game {
-          border-radius: 12px;
-          overflow: hidden;
-          position: relative;
-          cursor: pointer;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-          border: 1px solid #1e293b;
-          transition: transform 0.15s ease;
-        }
+        .hp-game { border-radius: 12px; overflow: hidden; position: relative; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); border: 1px solid #1e293b; transition: transform 0.15s ease; }
         .hp-game:active { transform: scale(0.97); }
 
-        .hp-game-img {
-          height: 105px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 38px;
-          position: relative;
-        }
-        .hp-game-info {
-          padding: 6px 4px;
-          text-align: center;
-          background: #111827;
-        }
-        .hp-game-name {
-          font-size: 11px;
-          font-weight: 800;
-          color: #fff;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .hp-game-provider {
-          font-size: 9px;
-          color: #94a3b8;
-          margin-top: 2px;
-        }
-        .hp-tag {
-          position: absolute;
-          top: 5px;
-          right: 5px;
-          font-size: 9px;
-          font-weight: 900;
-          padding: 2px 6px;
-          border-radius: 6px;
-          background: rgba(0,0,0,0.65);
-          color: #facc15;
-          border: 1px solid #facc15;
-        }
-        .hp-star {
-          position: absolute;
-          top: 5px;
-          left: 5px;
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          background: rgba(0,0,0,0.55);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 10px;
-          color: #cbd5e1;
-        }
+        .hp-game-img { height: 105px; display: flex; align-items: center; justify-content: center; font-size: 38px; position: relative; }
+        .hp-game-info { padding: 6px 4px; text-align: center; background: #111827; }
+        .hp-game-name { font-size: 11px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .hp-game-provider { font-size: 9px; color: #94a3b8; margin-top: 2px; }
+        .hp-tag { position: absolute; top: 5px; right: 5px; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.65); color: #facc15; border: 1px solid #facc15; }
+        .hp-star { position: absolute; top: 5px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #cbd5e1; }
 
-        .hp-bottom-nav {
-          position: fixed;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          height: 64px;
-          background: #0f1722;
-          border-top: 1px solid #1e293b;
-          display: flex;
-          justify-content: space-around;
-          align-items: center;
-          z-index: 100;
-        }
-        .hp-nav-item {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 2px;
-          color: #94a3b8;
-          font-size: 10px;
-          font-weight: 700;
-          cursor: pointer;
-          flex: 1;
-        }
+        .hp-bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #0f1722; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; align-items: center; z-index: 100; }
+        .hp-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #94a3b8; font-size: 10px; font-weight: 700; cursor: pointer; flex: 1; }
         .hp-nav-item.active { color: #facc15; }
         .hp-nav-icon { font-size: 19px; }
-        .hp-nav-center {
-          width: 52px;
-          height: 52px;
-          border-radius: 50%;
-          background: radial-gradient(circle, #10b981, #047857);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin-top: -24px;
-          border: 4px solid #0b0e14;
-          color: #fff;
-          font-weight: 900;
-          font-size: 20px;
-          box-shadow: 0 0 16px rgba(16,185,129,0.6);
-        }
+        .hp-nav-center { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle, #10b981, #047857); display: flex; align-items: center; justify-content: center; margin-top: -24px; border: 4px solid #0b0e14; color: #fff; font-weight: 900; font-size: 20px; box-shadow: 0 0 16px rgba(16,185,129,0.6); }
 
-        .hp-popup-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(0,0,0,0.85);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 30000;
-          padding: 20px;
-        }
-        .hp-popup-box {
-          width: 100%;
-          max-width: 340px;
-          background: linear-gradient(145deg, #1a1206, #0a0702);
-          border: 2px solid #facc15;
-          border-radius: 20px;
-          padding: 26px 20px;
-          text-align: center;
-          box-shadow: 0 0 35px rgba(250, 204, 21, 0.5);
-          animation: hpPopUp 0.35s ease-out;
-        }
-        .hp-popup-title {
-          color: #fde68a;
-          font-size: 16px;
-          font-weight: 800;
-          line-height: 1.7;
-          margin: 12px 0 20px;
-        }
+        .hp-popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 30000; padding: 20px; }
+        .hp-popup-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #1a1206, #0a0702); border: 2px solid #facc15; border-radius: 20px; padding: 26px 20px; text-align: center; box-shadow: 0 0 35px rgba(250, 204, 21, 0.5); animation: hpPopUp 0.35s ease-out; }
+        .hp-popup-title { color: #fde68a; font-size: 16px; font-weight: 800; line-height: 1.7; margin: 12px 0 20px; }
         .hp-popup-btn-row { display: flex; gap: 10px; }
-        .hp-popup-btn-deposit {
-          flex: 1;
-          background: linear-gradient(135deg, #10b981, #059669);
-          color: #fff;
-          border: none;
-          padding: 13px 8px;
-          border-radius: 12px;
-          font-size: 15px;
-          font-weight: 800;
-          cursor: pointer;
-        }
-        .hp-popup-btn-cancel {
-          flex: 1;
-          background: #475569;
-          color: #fff;
-          border: none;
-          padding: 13px 8px;
-          border-radius: 12px;
-          font-size: 15px;
-          font-weight: 700;
-          cursor: pointer;
-        }
+        .hp-popup-btn-deposit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 13px 8px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; }
+        .hp-popup-btn-cancel { flex: 1; background: #475569; color: #fff; border: none; padding: 13px 8px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
 
-        .game-popup-box {
-          width: 100%;
-          max-width: 350px;
-          background: linear-gradient(145deg, #1e1b4b, #0f0a2e);
-          border: 2px solid #a855f7;
-          border-radius: 22px;
-          padding: 28px 22px;
-          text-align: center;
-          box-shadow: 0 0 40px rgba(168, 85, 247, 0.55);
-          animation: hpPopUp 0.35s ease-out;
-        }
-        .game-popup-game-name {
-          color: #c4b5fd;
-          font-size: 14px;
-          font-weight: 700;
-          margin-bottom: 10px;
-        }
-        .game-popup-big-text {
-          color: #facc15;
-          font-size: 19px;
-          font-weight: 900;
-          line-height: 1.6;
-          margin-bottom: 20px;
-          text-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
-        }
+        .game-popup-box { width: 100%; max-width: 350px; background: linear-gradient(145deg, #1e1b4b, #0f0a2e); border: 2px solid #a855f7; border-radius: 22px; padding: 28px 22px; text-align: center; box-shadow: 0 0 40px rgba(168, 85, 247, 0.55); animation: hpPopUp 0.35s ease-out; }
+        .game-popup-game-name { color: #c4b5fd; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
+        .game-popup-big-text { color: #facc15; font-size: 19px; font-weight: 900; line-height: 1.6; margin-bottom: 20px; text-shadow: 0 0 14px rgba(250, 204, 21, 0.5); }
 
-        @keyframes hpPopUp {
-          0% { transform: scale(0.7); opacity: 0; }
-          100% { transform: scale(1); opacity: 1; }
-        }
+        /* Notification Popup */
+        .notif-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; z-index: 40000; padding: 20px; }
+        .notif-box { width: 100%; max-width: 350px; border-radius: 20px; padding: 26px 20px; text-align: center; animation: hpPopUp 0.35s ease-out; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; box-shadow: 0 0 35px rgba(16, 185, 129, 0.5); }
+        .notif-box.error { background: linear-gradient(145deg, #2e0f0f, #160606); border-color: #ef4444; box-shadow: 0 0 35px rgba(239, 68, 68, 0.5); }
+        .notif-icon { font-size: 46px; margin-bottom: 10px; }
+        .notif-title { font-size: 18px; font-weight: 900; margin-bottom: 10px; color: #10b981; }
+        .notif-box.error .notif-title { color: #f87171; }
+        .notif-msg { font-size: 14px; font-weight: 700; line-height: 1.7; color: #f1f5f9; margin-bottom: 20px; }
+        .notif-btn { width: 100%; border: none; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 900; cursor: pointer; background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
+        .notif-box.error .notif-btn { background: linear-gradient(135deg, #ef4444, #b91c1c); }
+
+        @keyframes hpPopUp { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
       `}</style>
 
       <div className="hp-topbar">
@@ -758,10 +402,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             <span className="hp-wallet-dot"></span>
             {balance.toFixed(2)}
           </div>
-          <button
-            className="hp-deposit-pill"
-            onClick={() => setShowDepositPage(true)}
-          >
+          <button className="hp-deposit-pill" onClick={() => setShowDepositPage(true)}>
             ডিপোজিট
           </button>
         </div>
@@ -781,25 +422,14 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       </div>
 
       {GAMES_DATA.map((section) => (
-        <div
-          key={section.id}
-          id={`section-${section.id}`}
-          className="hp-section"
-        >
+        <div key={section.id} id={`section-${section.id}`} className="hp-section">
           <div className="hp-section-title">{section.title}</div>
           <div className="hp-grid">
             {section.games.map((game, idx) => (
-              <div
-                key={idx}
-                className="hp-game"
-                onClick={() => handleGameClick(game.name)}
-              >
+              <div key={idx} className="hp-game" onClick={() => handleGameClick(game.name)}>
                 <span className="hp-star">★</span>
                 {game.tag && <span className="hp-tag">{game.tag}</span>}
-                <div
-                  className="hp-game-img"
-                  style={{ background: game.color }}
-                >
+                <div className="hp-game-img" style={{ background: game.color }}>
                   {game.icon}
                 </div>
                 <div className="hp-game-info">
@@ -813,25 +443,11 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       ))}
 
       <div className="hp-bottom-nav">
-        <div className="hp-nav-item active">
-          <span className="hp-nav-icon">🏠</span>হোম
-        </div>
-        <div className="hp-nav-item">
-          <span className="hp-nav-icon">🎁</span>প্রমোশন
-        </div>
-        <div
-          className="hp-nav-center"
-          onClick={() => setShowDepositPage(true)}
-        >
-          ৳
-        </div>
-        <div className="hp-nav-item">
-          <span className="hp-nav-icon">🏆</span>পুরস্কার
-        </div>
-        <div
-          className="hp-nav-item"
-          onClick={() => setShowAccountPage(true)}
-        >
+        <div className="hp-nav-item active"><span className="hp-nav-icon">🏠</span>হোম</div>
+        <div className="hp-nav-item"><span className="hp-nav-icon">🎁</span>প্রমোশন</div>
+        <div className="hp-nav-center" onClick={() => setShowDepositPage(true)}>৳</div>
+        <div className="hp-nav-item"><span className="hp-nav-icon">🏆</span>পুরস্কার</div>
+        <div className="hp-nav-item" onClick={() => setShowAccountPage(true)}>
           <span className="hp-nav-icon">👤</span>সদস্য
         </div>
       </div>
@@ -853,10 +469,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
               >
                 ডিপোজিট
               </button>
-              <button
-                className="hp-popup-btn-cancel"
-                onClick={() => setShowWelcomePopup(false)}
-              >
+              <button className="hp-popup-btn-cancel" onClick={() => setShowWelcomePopup(false)}>
                 বাতিল
               </button>
             </div>
@@ -882,13 +495,33 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
               >
                 ডিপোজিট
               </button>
-              <button
-                className="hp-popup-btn-cancel"
-                onClick={() => setGamePopup(null)}
-              >
+              <button className="hp-popup-btn-cancel" onClick={() => setGamePopup(null)}>
                 বাতিল
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* NOTIFICATION POPUP (from admin) */}
+      {activeNotif && (
+        <div className="notif-overlay">
+          <div className={`notif-box ${activeNotif.type === "error" ? "error" : ""}`}>
+            <div className="notif-icon">
+              {activeNotif.type === "error" ? "⛔" : "🎉"}
+            </div>
+            <div className="notif-title">{activeNotif.title}</div>
+            <div className="notif-msg">{activeNotif.message}</div>
+            <button
+              className="notif-btn"
+              onClick={() => {
+                const rest = notifications.filter((n) => n.id !== activeNotif.id);
+                setNotifications(rest);
+                setActiveNotif(rest.length > 0 ? rest[0] : null);
+              }}
+            >
+              ঠিক আছে
+            </button>
           </div>
         </div>
       )}
