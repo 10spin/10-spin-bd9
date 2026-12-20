@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { supabase } from "../supabaseClient";
 
 const PAYMENT_CHANNELS = [
   { id: "bkash_d7", label: "Bkash D7 300+", type: "bkash", min: 300 },
@@ -16,22 +17,46 @@ const AMOUNTS = [
   40000, 50000,
 ];
 
-const WALLET_NUMBERS = {
-  bkash: "01959940683",
-  nagad: "01888888888",
-  dapay: "01777777777",
-};
-
-function DepositPage({ onBack }) {
+function DepositPage({ onBack, user }) {
   const [step, setStep] = useState(1);
   const [bankType, setBankType] = useState("bkash");
   const [channel, setChannel] = useState("bkash_d7");
   const [amount, setAmount] = useState("");
   const [trxId, setTrxId] = useState("");
   const [trxError, setTrxError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  // Settings from DB
+  const [settings, setSettings] = useState({
+    warning_message: "",
+    bkash_number: "",
+    nagad_number: "",
+    dapay_number: "",
+  });
 
   // Countdown state (07:52 = 472 seconds)
   const [timeLeft, setTimeLeft] = useState(472);
+
+  // Settings লোড করা
+  useEffect(() => {
+    const loadSettings = async () => {
+      const { data } = await supabase
+        .from("settings")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (data) {
+        setSettings({
+          warning_message: data.warning_message || "",
+          bkash_number: data.bkash_number || "",
+          nagad_number: data.nagad_number || "",
+          dapay_number: data.dapay_number || "",
+        });
+      }
+    };
+    loadSettings();
+  }, []);
 
   useEffect(() => {
     if (step !== 3) return;
@@ -69,23 +94,59 @@ function DepositPage({ onBack }) {
     }, 2000);
   };
 
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = async () => {
     if (!trxId.trim()) {
       setTrxError("TrxID অবশ্যই পূরণ করতে হবে!");
       return;
     }
     setTrxError("");
-    alert("আপনার জমার অনুরোধ গ্রহণ করা হয়েছে। যাচাইয়ের পর ব্যালেন্স যোগ হবে।");
-    onBack();
+    setSubmitting(true);
+
+    try {
+      // ডুপ্লিকেট TrxID চেক
+      const { data: existingTrx } = await supabase
+        .from("deposits")
+        .select("id")
+        .eq("trx_id", trxId.trim())
+        .maybeSingle();
+
+      if (existingTrx) {
+        setTrxError("এই TrxID আগে থেকেই জমা দেওয়া হয়েছে!");
+        setSubmitting(false);
+        return;
+      }
+
+      // ডিপোজিট রিকোয়েস্ট সেভ
+      const { error } = await supabase.from("deposits").insert({
+        username: user?.username || "unknown",
+        amount: Number(amount),
+        trx_id: trxId.trim(),
+        bank_type: bankType,
+        status: "pending",
+      });
+
+      if (error) {
+        setTrxError("জমা দিতে সমস্যা হয়েছে: " + error.message);
+        setSubmitting(false);
+        return;
+      }
+
+      setSubmitting(false);
+      alert("আপনার জমার অনুরোধ গ্রহণ করা হয়েছে। যাচাইয়ের পর ব্যালেন্স যোগ হবে।");
+      onBack();
+    } catch (err) {
+      setSubmitting(false);
+      setTrxError("সমস্যা হয়েছে: " + err.message);
+    }
   };
 
   const selectedChannelObj = PAYMENT_CHANNELS.find((c) => c.id === channel);
   const walletNumber =
     bankType === "nagad"
-      ? WALLET_NUMBERS.nagad
+      ? settings.nagad_number
       : selectedChannelObj?.type === "dapay"
-      ? WALLET_NUMBERS.dapay
-      : WALLET_NUMBERS.bkash;
+      ? settings.dapay_number
+      : settings.bkash_number;
 
   const bankLabel = bankType === "nagad" ? "নগদ" : "বিকাশ";
 
@@ -132,18 +193,9 @@ function DepositPage({ onBack }) {
             border: 3px solid transparent;
             border-top-color: #ffffff;
           }
-          .orbit-spinner::before {
-            inset: 0;
-            transform: rotate(45deg);
-          }
-          .orbit-spinner::after {
-            inset: 12px;
-            border-top-color: #cbd5e1;
-            transform: rotate(180deg);
-          }
-          @keyframes orbitSpin {
-            to { transform: rotate(360deg); }
-          }
+          .orbit-spinner::before { inset: 0; transform: rotate(45deg); }
+          .orbit-spinner::after { inset: 12px; border-top-color: #cbd5e1; transform: rotate(180deg); }
+          @keyframes orbitSpin { to { transform: rotate(360deg); } }
         `}</style>
 
         <button className="loading-close" onClick={() => setStep(1)}>✕</button>
@@ -161,253 +213,50 @@ function DepositPage({ onBack }) {
           body { background: #ffffff; color: #0f172a; font-family: "Segoe UI", Roboto, sans-serif; }
           .pay-root { min-height: 100vh; background: #fff; padding-bottom: 30px; }
 
-          .pay-header {
-            background: linear-gradient(135deg, #047857, #065f46);
-            color: #fff;
-            padding: 16px 16px 18px;
-            position: relative;
-          }
-          .pay-header-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-          }
-          .pay-amount-top {
-            font-size: 22px;
-            font-weight: 900;
-          }
-          .pay-sub-top {
-            font-size: 13px;
-            font-weight: 700;
-            margin-top: 4px;
-            color: #d1fae5;
-          }
-          .pay-service-tag {
-            font-size: 16px;
-            font-weight: 900;
-            letter-spacing: 1px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-          }
-          .pay-close-btn {
-            position: absolute;
-            top: 16px;
-            left: 12px;
-            width: 34px;
-            height: 34px;
-            border-radius: 50%;
-            background: #0f172a;
-            color: #fff;
-            border: none;
-            font-size: 18px;
-            cursor: pointer;
-          }
-          .pay-lang-row {
-            display: flex;
-            justify-content: flex-end;
-            margin-top: 8px;
-            gap: 4px;
-          }
-          .pay-lang-btn {
-            font-size: 11px;
-            font-weight: 800;
-            padding: 2px 10px;
-            border-radius: 6px;
-            background: #fff;
-            color: #065f46;
-          }
-          .pay-lang-btn.inactive {
-            background: transparent;
-            color: #d1fae5;
-            border: 1px solid #d1fae5;
-          }
+          .pay-header { background: linear-gradient(135deg, #047857, #065f46); color: #fff; padding: 16px 16px 18px; position: relative; }
+          .pay-header-row { display: flex; justify-content: space-between; align-items: center; }
+          .pay-amount-top { font-size: 22px; font-weight: 900; }
+          .pay-sub-top { font-size: 13px; font-weight: 700; margin-top: 4px; color: #d1fae5; }
+          .pay-service-tag { font-size: 16px; font-weight: 900; letter-spacing: 1px; display: flex; align-items: center; gap: 6px; }
+          .pay-close-btn { position: absolute; top: 16px; left: 12px; width: 34px; height: 34px; border-radius: 50%; background: #0f172a; color: #fff; border: none; font-size: 18px; cursor: pointer; }
+          .pay-lang-row { display: flex; justify-content: flex-end; margin-top: 8px; gap: 4px; }
+          .pay-lang-btn { font-size: 11px; font-weight: 800; padding: 2px 10px; border-radius: 6px; background: #fff; color: #065f46; }
+          .pay-lang-btn.inactive { background: transparent; color: #d1fae5; border: 1px solid #d1fae5; }
 
-          .pay-warning {
-            color: #dc2626;
-            font-size: 14px;
-            font-weight: 800;
-            padding: 14px 16px 8px;
-            line-height: 1.5;
-          }
+          .pay-warning { color: #dc2626; font-size: 14px; font-weight: 800; padding: 14px 16px 8px; line-height: 1.5; }
 
-          .pay-bkash-banner {
-            margin: 6px 16px;
-            background: #c026d3;
-            border-radius: 12px;
-            padding: 12px 14px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            color: #fff;
-          }
-          .pay-bkash-circle {
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            background: #fff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            font-weight: 900;
-            color: #c026d3;
-            overflow: hidden;
-          }
-          .pay-bkash-banner-text {
-            font-size: 17px;
-            font-weight: 900;
-          }
+          .pay-bkash-banner { margin: 6px 16px; background: #c026d3; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; color: #fff; }
+          .pay-bkash-circle { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; color: #c026d3; overflow: hidden; }
+          .pay-bkash-banner-text { font-size: 17px; font-weight: 900; }
 
-          .pay-field-wrap {
-            padding: 12px 16px 0;
-          }
-          .pay-field-label {
-            font-size: 15px;
-            font-weight: 900;
-            color: #0f172a;
-          }
-          .pay-field-label span {
-            color: #dc2626;
-          }
-          .pay-field-sub {
-            font-size: 13px;
-            font-weight: 600;
-            color: #334155;
-            margin-top: 2px;
-            margin-bottom: 8px;
-          }
-          .pay-wallet-box {
-            background: #f1f5f9;
-            border-radius: 8px;
-            padding: 14px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 17px;
-            font-weight: 700;
-            color: #1e293b;
-          }
-          .pay-copy-icon {
-            font-size: 20px;
-            cursor: pointer;
-            color: #047857;
-          }
+          .pay-field-wrap { padding: 12px 16px 0; }
+          .pay-field-label { font-size: 15px; font-weight: 900; color: #0f172a; }
+          .pay-field-label span { color: #dc2626; }
+          .pay-field-sub { font-size: 13px; font-weight: 600; color: #334155; margin-top: 2px; margin-bottom: 8px; }
+          .pay-wallet-box { background: #f1f5f9; border-radius: 8px; padding: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 700; color: #1e293b; }
+          .pay-copy-icon { font-size: 20px; cursor: pointer; color: #047857; }
 
-          .pay-trx-label {
-            margin-top: 16px;
-            font-size: 15px;
-            font-weight: 900;
-            color: #0f172a;
-          }
-          .pay-trx-label span {
-            color: #dc2626;
-            font-size: 13px;
-          }
-          .pay-trx-input {
-            width: 100%;
-            margin-top: 8px;
-            padding: 14px 12px;
-            border: 2px solid #dc2626;
-            border-radius: 8px;
-            font-size: 14px;
-            outline: none;
-            color: #0f172a;
-          }
-          .pay-trx-input::placeholder {
-            color: #94a3b8;
-            font-weight: 600;
-          }
-          .pay-trx-error {
-            color: #dc2626;
-            font-size: 12px;
-            font-weight: 700;
-            margin-top: 4px;
-          }
-          .pay-confirm-btn {
-            width: 100%;
-            margin-top: 14px;
-            padding: 13px;
-            background: #fff;
-            border: 1.5px solid #0f172a;
-            border-radius: 10px;
-            font-size: 15px;
-            font-weight: 800;
-            color: #0f172a;
-            cursor: pointer;
-          }
-          .pay-confirm-btn:active {
-            background: #f1f5f9;
-          }
+          .pay-trx-label { margin-top: 16px; font-size: 15px; font-weight: 900; color: #0f172a; }
+          .pay-trx-label span { color: #dc2626; font-size: 13px; }
+          .pay-trx-input { width: 100%; margin-top: 8px; padding: 14px 12px; border: 2px solid #dc2626; border-radius: 8px; font-size: 14px; outline: none; color: #0f172a; }
+          .pay-trx-input::placeholder { color: #94a3b8; font-weight: 600; }
+          .pay-trx-error { color: #dc2626; font-size: 12px; font-weight: 700; margin-top: 4px; }
+          .pay-confirm-btn { width: 100%; margin-top: 14px; padding: 13px; background: #fff; border: 1.5px solid #0f172a; border-radius: 10px; font-size: 15px; font-weight: 800; color: #0f172a; cursor: pointer; }
+          .pay-confirm-btn:disabled { opacity: 0.7; }
+          .pay-confirm-btn:active { background: #f1f5f9; }
 
-          .pay-mode-row {
-            display: flex;
-            justify-content: space-around;
-            margin-top: 18px;
-            padding: 0 12px;
-          }
-          .pay-mode-item {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            font-weight: 700;
-            color: #475569;
-          }
-          .pay-mode-box {
-            width: 48px;
-            height: 48px;
-            border-radius: 10px;
-            background: #f8fafc;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 22px;
-            border: 2px solid transparent;
-          }
-          .pay-mode-box.active {
-            border-color: #dc2626;
-            background: #fef2f2;
-          }
+          .pay-mode-row { display: flex; justify-content: space-around; margin-top: 18px; padding: 0 12px; }
+          .pay-mode-item { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #475569; }
+          .pay-mode-box { width: 48px; height: 48px; border-radius: 10px; background: #f8fafc; display: flex; align-items: center; justify-content: center; font-size: 22px; border: 2px solid transparent; }
+          .pay-mode-box.active { border-color: #dc2626; background: #fef2f2; }
 
-          .pay-send-title {
-            text-align: center;
-            margin-top: 16px;
-            font-size: 19px;
-            font-weight: 900;
-            color: #dc2626;
-          }
-          .pay-timer-text {
-            text-align: center;
-            font-size: 14px;
-            font-weight: 700;
-            color: #334155;
-            margin-top: 4px;
-          }
-          .pay-timer-text span {
-            color: #dc2626;
-            font-weight: 900;
-          }
-          .pay-timer-expired {
-            text-align: center;
-            font-size: 13px;
-            font-weight: 800;
-            color: #dc2626;
-            margin-top: 6px;
-          }
+          .pay-send-title { text-align: center; margin-top: 16px; font-size: 19px; font-weight: 900; color: #dc2626; }
+          .pay-timer-text { text-align: center; font-size: 14px; font-weight: 700; color: #334155; margin-top: 4px; }
+          .pay-timer-text span { color: #dc2626; font-weight: 900; }
+          .pay-timer-expired { text-align: center; font-size: 13px; font-weight: 800; color: #dc2626; margin-top: 6px; }
 
-          .pay-note {
-            margin-top: 20px;
-            padding: 0 16px;
-            font-size: 11px;
-            color: #64748b;
-            line-height: 1.6;
-          }
-          .pay-note strong {
-            color: #dc2626;
-            font-size: 12px;
-          }
+          .pay-note { margin-top: 20px; padding: 0 16px; font-size: 11px; color: #64748b; line-height: 1.6; }
+          .pay-note strong { color: #dc2626; font-size: 12px; }
         `}</style>
 
         <div className="pay-header">
@@ -433,25 +282,23 @@ function DepositPage({ onBack }) {
           <div className="pay-bkash-circle">
             {bankType === "nagad" ? "নগদ" : "bKash"}
           </div>
-          <div className="pay-bkash-banner-text">
-            {bankLabel} Deposit
-          </div>
+          <div className="pay-bkash-banner-text">{bankLabel} Deposit</div>
         </div>
 
         <div className="pay-field-wrap">
-          <div className="pay-field-label">
-            Wallet No<span>*</span>
-          </div>
+          <div className="pay-field-label">Wallet No<span>*</span></div>
           <div className="pay-field-sub">
             এই {bankLabel} নাম্বারে শুধুমাত্র সেন্ড মানি গ্রহণ করা হয়
           </div>
           <div className="pay-wallet-box">
-            <span>{walletNumber}</span>
+            <span>{walletNumber || "লোড হচ্ছে..."}</span>
             <span
               className="pay-copy-icon"
               onClick={() => {
-                navigator.clipboard?.writeText(walletNumber);
-                alert("নম্বর কপি হয়েছে");
+                if (walletNumber) {
+                  navigator.clipboard?.writeText(walletNumber);
+                  alert("নম্বর কপি হয়েছে");
+                }
               }}
             >
               📋
@@ -470,27 +317,19 @@ function DepositPage({ onBack }) {
           />
           {trxError && <div className="pay-trx-error">{trxError}</div>}
 
-          <button className="pay-confirm-btn" onClick={handleConfirmPayment}>
-            নিশ্চিত
+          <button
+            className="pay-confirm-btn"
+            onClick={handleConfirmPayment}
+            disabled={submitting}
+          >
+            {submitting ? "পাঠানো হচ্ছে..." : "নিশ্চিত"}
           </button>
 
           <div className="pay-mode-row">
-            <div className="pay-mode-item">
-              <div className="pay-mode-box active">💸</div>
-              সেন্ড মানি
-            </div>
-            <div className="pay-mode-item">
-              <div className="pay-mode-box">📱</div>
-              মোবাইল রিচার্জ
-            </div>
-            <div className="pay-mode-item">
-              <div className="pay-mode-box">🤝</div>
-              ক্যাশ আউট
-            </div>
-            <div className="pay-mode-item">
-              <div className="pay-mode-box">🛍️</div>
-              পেমেন্ট
-            </div>
+            <div className="pay-mode-item"><div className="pay-mode-box active">💸</div>সেন্ড মানি</div>
+            <div className="pay-mode-item"><div className="pay-mode-box">📱</div>মোবাইল রিচার্জ</div>
+            <div className="pay-mode-item"><div className="pay-mode-box">🤝</div>ক্যাশ আউট</div>
+            <div className="pay-mode-item"><div className="pay-mode-box">🛍️</div>পেমেন্ট</div>
           </div>
 
           <div className="pay-send-title">সেন্ড মানি</div>
@@ -500,9 +339,7 @@ function DepositPage({ onBack }) {
               বাকি সময় <span>{formatTime(timeLeft)}</span>
             </div>
           ) : (
-            <div className="pay-timer-expired">
-              সময় শেষ! দয়া করে আবার চেষ্টা করুন।
-            </div>
+            <div className="pay-timer-expired">সময় শেষ! দয়া করে আবার চেষ্টা করুন।</div>
           )}
 
           <div className="pay-note">
@@ -525,280 +362,58 @@ function DepositPage({ onBack }) {
         body { background: #ffffff; color: #0f172a; font-family: "Segoe UI", Roboto, sans-serif; }
         .dep-root { min-height: 100vh; background: #ffffff; padding-bottom: 80px; }
 
-        .dep-topbar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 14px 16px;
-          background: #1e293b;
-          color: #fff;
-          position: sticky;
-          top: 0;
-          z-index: 50;
-        }
-        .dep-back-btn {
-          background: none;
-          border: none;
-          color: #fff;
-          font-size: 26px;
-          font-weight: 700;
-          cursor: pointer;
-          line-height: 1;
-        }
-        .dep-topbar-title {
-          font-size: 17px;
-          font-weight: 800;
-        }
-        .dep-history-icon {
-          font-size: 20px;
-          position: relative;
-        }
-        .dep-history-badge {
-          position: absolute;
-          top: -8px;
-          right: -10px;
-          background: #ef4444;
-          color: #fff;
-          font-size: 10px;
-          font-weight: 800;
-          width: 16px;
-          height: 16px;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
+        .dep-topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #1e293b; color: #fff; position: sticky; top: 0; z-index: 50; }
+        .dep-back-btn { background: none; border: none; color: #fff; font-size: 26px; font-weight: 700; cursor: pointer; line-height: 1; }
+        .dep-topbar-title { font-size: 17px; font-weight: 800; }
+        .dep-history-icon { font-size: 20px; position: relative; }
+        .dep-history-badge { position: absolute; top: -8px; right: -10px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 800; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
 
         .dep-content { padding: 14px 14px 0; }
 
-        .dep-sec-title {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 15px;
-          font-weight: 900;
-          color: #1e293b;
-          margin-bottom: 10px;
-        }
-        .dep-sec-dot {
-          width: 8px;
-          height: 8px;
-          border-radius: 50%;
-          display: inline-block;
-        }
+        .dep-sec-title { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 900; color: #1e293b; margin-bottom: 10px; }
+        .dep-sec-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
         .dot-orange { background: #f59e0b; }
         .dot-teal { background: #14b8a6; }
         .dot-pink { background: #ec4899; }
 
-        .bank-row {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 10px;
-          margin-bottom: 16px;
-        }
-        .bank-card {
-          border: 2px solid #e2e8f0;
-          border-radius: 12px;
-          padding: 14px 8px;
-          text-align: center;
-          cursor: pointer;
-          position: relative;
-          background: #fff;
-        }
-        .bank-card.active {
-          border-color: #e11d48;
-          background: #fff5f7;
-        }
-        .bank-card.active::after {
-          content: "✓";
-          position: absolute;
-          bottom: 0;
-          right: 0;
-          width: 24px;
-          height: 24px;
-          background: #e11d48;
-          color: #fff;
-          font-size: 13px;
-          font-weight: 900;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border-top-left-radius: 10px;
-        }
-        .bank-icon-box {
-          width: 56px;
-          height: 56px;
-          border-radius: 12px;
-          margin: 0 auto 8px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 18px;
-          font-weight: 900;
-          color: #fff;
-        }
+        .bank-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+        .bank-card { border: 2px solid #e2e8f0; border-radius: 12px; padding: 14px 8px; text-align: center; cursor: pointer; position: relative; background: #fff; }
+        .bank-card.active { border-color: #e11d48; background: #fff5f7; }
+        .bank-card.active::after { content: "✓"; position: absolute; bottom: 0; right: 0; width: 24px; height: 24px; background: #e11d48; color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; border-top-left-radius: 10px; }
+        .bank-icon-box { width: 56px; height: 56px; border-radius: 12px; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 900; color: #fff; }
         .bkash-bg { background: linear-gradient(135deg, #d12053, #9d174d); }
         .nagad-bg { background: linear-gradient(135deg, #f97316, #dc2626); }
-        .bank-name {
-          font-size: 13px;
-          font-weight: 800;
-          color: #1e293b;
-        }
-        .bank-sub {
-          font-size: 11px;
-          font-weight: 600;
-          color: #64748b;
-          margin-top: 2px;
-        }
+        .bank-name { font-size: 13px; font-weight: 800; color: #1e293b; }
+        .bank-sub { font-size: 11px; font-weight: 600; color: #64748b; margin-top: 2px; }
 
-        .dep-warning-box {
-          background: #fffbeb;
-          border: 1px solid #fde68a;
-          border-radius: 12px;
-          padding: 12px 14px;
-          font-size: 13px;
-          font-weight: 700;
-          color: #1e293b;
-          line-height: 1.6;
-          margin-bottom: 18px;
-        }
-        .dep-warning-box strong {
-          color: #b45309;
-        }
+        .dep-warning-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 700; color: #1e293b; line-height: 1.6; margin-bottom: 18px; }
 
-        .channel-grid {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 8px;
-          margin-bottom: 8px;
-        }
-        .channel-card {
-          border: 1.5px solid #e2e8f0;
-          border-radius: 10px;
-          padding: 10px 4px;
-          text-align: center;
-          font-size: 12px;
-          font-weight: 800;
-          color: #1e293b;
-          cursor: pointer;
-          position: relative;
-          background: #fff;
-        }
-        .channel-card.active {
-          border-color: #e11d48;
-          color: #e11d48;
-          background: #fff5f7;
-        }
-        .channel-thumb {
-          position: absolute;
-          top: -6px;
-          left: -4px;
-          font-size: 14px;
-        }
-        .channel-selected-name {
-          font-size: 15px;
-          font-weight: 800;
-          color: #334155;
-          margin: 10px 0 14px;
-        }
+        .channel-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+        .channel-card { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 10px 4px; text-align: center; font-size: 12px; font-weight: 800; color: #1e293b; cursor: pointer; position: relative; background: #fff; }
+        .channel-card.active { border-color: #e11d48; color: #e11d48; background: #fff5f7; }
+        .channel-thumb { position: absolute; top: -6px; left: -4px; font-size: 14px; }
+        .channel-selected-name { font-size: 15px; font-weight: 800; color: #334155; margin: 10px 0 14px; }
 
-        .amount-grid {
-          display: grid;
-          grid-template-columns: repeat(5, 1fr);
-          gap: 8px;
-          margin-bottom: 14px;
-        }
-        .amount-card {
-          border: 1px solid #e2e8f0;
-          border-radius: 10px;
-          padding: 12px 2px;
-          text-align: center;
-          font-size: 13px;
-          font-weight: 800;
-          color: #334155;
-          cursor: pointer;
-          background: #fff;
-        }
-        .amount-card.active {
-          border-color: #e11d48;
-          color: #e11d48;
-          background: #fff5f7;
-        }
+        .amount-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
+        .amount-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 2px; text-align: center; font-size: 13px; font-weight: 800; color: #334155; cursor: pointer; background: #fff; }
+        .amount-card.active { border-color: #e11d48; color: #e11d48; background: #fff5f7; }
 
-        .manual-input-box {
-          display: flex;
-          align-items: center;
-          border: 1.5px solid #cbd5e1;
-          border-radius: 10px;
-          padding: 4px 12px;
-          margin-bottom: 10px;
-          background: #fff;
-        }
-        .manual-currency {
-          font-size: 18px;
-          font-weight: 900;
-          color: #1e293b;
-          margin-right: 8px;
-        }
-        .manual-input {
-          flex: 1;
-          border: none;
-          outline: none;
-          font-size: 16px;
-          font-weight: 700;
-          padding: 10px 0;
-          color: #0f172a;
-          background: transparent;
-        }
-        .manual-input::placeholder {
-          color: #94a3b8;
-          font-weight: 600;
-        }
+        .manual-input-box { display: flex; align-items: center; border: 1.5px solid #cbd5e1; border-radius: 10px; padding: 4px 12px; margin-bottom: 10px; background: #fff; }
+        .manual-currency { font-size: 18px; font-weight: 900; color: #1e293b; margin-right: 8px; }
+        .manual-input { flex: 1; border: none; outline: none; font-size: 16px; font-weight: 700; padding: 10px 0; color: #0f172a; background: transparent; }
+        .manual-input::placeholder { color: #94a3b8; font-weight: 600; }
 
-        .dep-note-red {
-          text-align: center;
-          color: #dc2626;
-          font-size: 13px;
-          font-weight: 800;
-          padding: 6px 10px 12px;
-          line-height: 1.5;
-        }
+        .dep-note-red { text-align: center; color: #dc2626; font-size: 13px; font-weight: 800; padding: 6px 10px 12px; line-height: 1.5; }
 
-        .dep-bottom-bar {
-          position: fixed;
-          bottom: 0;
-          left: 0;
-          right: 0;
-          background: #cbd5e1;
-          padding: 12px;
-          z-index: 60;
-        }
-        .dep-next-btn {
-          width: 100%;
-          padding: 13px;
-          border: none;
-          border-radius: 12px;
-          background: #94a3b8;
-          color: #fff;
-          font-size: 16px;
-          font-weight: 800;
-          cursor: not-allowed;
-          transition: all 0.2s ease;
-        }
-        .dep-next-btn.active {
-          background: linear-gradient(135deg, #10b981, #059669);
-          cursor: pointer;
-          box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45);
-        }
+        .dep-bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #cbd5e1; padding: 12px; z-index: 60; }
+        .dep-next-btn { width: 100%; padding: 13px; border: none; border-radius: 12px; background: #94a3b8; color: #fff; font-size: 16px; font-weight: 800; cursor: not-allowed; transition: all 0.2s ease; }
+        .dep-next-btn.active { background: linear-gradient(135deg, #10b981, #059669); cursor: pointer; box-shadow: 0 4px 16px rgba(16, 185, 129, 0.45); }
       `}</style>
 
       <div className="dep-topbar">
         <button className="dep-back-btn" onClick={onBack}>‹</button>
         <div className="dep-topbar-title">জমা দিন</div>
-        <div className="dep-history-icon">
-          📋
-          <span className="dep-history-badge">1</span>
-        </div>
+        <div className="dep-history-icon">📋<span className="dep-history-badge">1</span></div>
       </div>
 
       <div className="dep-content">
@@ -828,7 +443,7 @@ function DepositPage({ onBack }) {
         </div>
 
         <div className="dep-warning-box">
-          ⚠️ কারিগরি সমস্যার কারণে <strong>নগদ</strong> থেকে লেনদেন বন্ধ আছে। তাই শুধুমাত্র <strong>বিকাশ</strong> থেকে লেনদেন করুন এবং সঠিক TrxID দিন। ভুল পদ্ধতিতে টাকা পাঠালে তা গ্রহণ বা ফেরত দেওয়া হবে না।
+          ⚠️ {settings.warning_message || "লোড হচ্ছে..."}
         </div>
 
         <div className="dep-sec-title">
