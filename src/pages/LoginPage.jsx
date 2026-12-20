@@ -8,12 +8,16 @@ function LoginPage() {
   const [showRegister, setShowRegister] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
+  // Registration states
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  // Login states
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
 
@@ -240,14 +244,13 @@ function LoginPage() {
         .popup-btn-reg { flex: 1; background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; border: none; padding: 12px 8px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; }
         .popup-btn-login { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px 8px; border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer; }
 
-        .form-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 16px; }
+        .form-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 16px; }
         .form-box { width: 100%; max-width: 360px; background: #0f1722; border: 1px solid #334155; border-radius: 16px; padding: 24px 18px; box-shadow: 0 10px 40px rgba(0,0,0,0.7); }
         .form-title { color: #facc15; font-size: 20px; font-weight: 800; text-align: center; margin-bottom: 18px; }
         .form-group { margin-bottom: 12px; }
         .form-label { display: block; color: #cbd5e1; font-size: 13px; margin-bottom: 5px; font-weight: 600; }
         .form-input { width: 100%; padding: 11px 12px; background: #1e293b; border: 1px solid #475569; border-radius: 8px; color: #fff; font-size: 14px; outline: none; }
         .form-input:focus { border-color: #eab308; }
-        .form-error { color: #ef4444; font-size: 13px; text-align: center; margin: 8px 0; font-weight: 600; }
         .form-btn-row { display: flex; gap: 10px; margin-top: 16px; }
         .form-btn-submit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
         .form-btn-submit:disabled, .form-btn-cancel:disabled { opacity: 0.7; cursor: not-allowed; }
@@ -266,6 +269,213 @@ function LoginPage() {
         .result-btn { width: 100%; border: none; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 800; cursor: pointer; }
         .result-btn.error { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
         .result-btn.success { background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; }
+
+        /* ===== NEW PREMIUM LOGIN MODAL ===== */
+        .pl-overlay {
+          position: fixed;
+          inset: 0;
+          background: rgba(0, 0, 0, 0.78);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 15000;
+          padding: 18px;
+          animation: fadeIn 0.25s ease-out;
+        }
+        .pl-box {
+          width: 100%;
+          max-width: 360px;
+          background: #111827;
+          border: 1px solid #334155;
+          border-radius: 20px;
+          padding: 22px 18px 18px;
+          position: relative;
+          box-shadow: 0 12px 45px rgba(0,0,0,0.75);
+          animation: popUp 0.3s ease-out;
+        }
+        .pl-title {
+          text-align: center;
+          color: #ffffff;
+          font-size: 20px;
+          font-weight: 800;
+          margin-bottom: 18px;
+        }
+        .pl-input-wrap {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          background: #0b1220;
+          border: 1.5px solid #334155;
+          border-radius: 12px;
+          padding: 10px 12px;
+          margin-bottom: 12px;
+        }
+        .pl-input-wrap:focus-within {
+          border-color: #10b981;
+          box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+        }
+        .pl-icon {
+          font-size: 18px;
+          color: #94a3b8;
+          flex-shrink: 0;
+        }
+        .pl-input {
+          flex: 1;
+          background: transparent;
+          border: none;
+          outline: none;
+          color: #ffffff;
+          font-size: 15px;
+          font-weight: 600;
+          min-width: 0;
+        }
+        .pl-input::placeholder {
+          color: #64748b;
+          font-weight: 500;
+        }
+        .pl-clear-btn {
+          background: #1e293b;
+          color: #cbd5e1;
+          border: none;
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          font-size: 13px;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .pl-eye-btn {
+          background: transparent;
+          border: none;
+          color: #94a3b8;
+          font-size: 17px;
+          cursor: pointer;
+          flex-shrink: 0;
+        }
+
+        .pl-row-between {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin: 6px 2px 16px;
+        }
+        .pl-remember {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 13px;
+          font-weight: 600;
+          color: #e2e8f0;
+          cursor: pointer;
+        }
+        .pl-checkbox {
+          width: 16px;
+          height: 16px;
+          accent-color: #facc15;
+          cursor: pointer;
+        }
+        .pl-forgot {
+          font-size: 13px;
+          font-weight: 600;
+          color: #10b981;
+          cursor: pointer;
+          background: none;
+          border: none;
+        }
+
+        .pl-error {
+          color: #f87171;
+          font-size: 13px;
+          font-weight: 700;
+          text-align: center;
+          margin-bottom: 10px;
+        }
+
+        .pl-login-btn {
+          width: 100%;
+          background: linear-gradient(135deg, #059669, #047857);
+          color: #ffffff;
+          border: none;
+          border-radius: 12px;
+          padding: 14px;
+          font-size: 16px;
+          font-weight: 800;
+          cursor: pointer;
+          box-shadow: 0 6px 20px rgba(5, 150, 105, 0.35);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+        .pl-login-btn:disabled { opacity: 0.7; }
+
+        .pl-create-link {
+          display: block;
+          width: 100%;
+          text-align: center;
+          background: none;
+          border: none;
+          color: #10b981;
+          font-size: 14px;
+          font-weight: 700;
+          margin: 16px 0 12px;
+          cursor: pointer;
+        }
+
+        .pl-divider {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: #cbd5e1;
+          font-size: 13px;
+          font-weight: 700;
+          margin-bottom: 12px;
+        }
+        .pl-divider::before,
+        .pl-divider::after {
+          content: "";
+          flex: 1;
+          height: 1px;
+          background: #334155;
+        }
+
+        .pl-google-btn {
+          width: 48px;
+          height: 48px;
+          border-radius: 50%;
+          background: #ffffff;
+          border: none;
+          margin: 0 auto;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 22px;
+          font-weight: 900;
+          cursor: pointer;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .pl-close-circle {
+          position: absolute;
+          bottom: -48px;
+          left: 50%;
+          transform: translateX(-50%);
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          background: #0f172a;
+          border: 2px solid #e2e8f0;
+          color: #ffffff;
+          font-size: 20px;
+          font-weight: 800;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes popUp { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -458,62 +668,113 @@ function LoginPage() {
             </div>
           )}
 
+          {/* ===== NEW PREMIUM LOGIN MODAL (2nd Image Style) ===== */}
           {showLoginModal && (
-            <div className="form-overlay">
-              <div className="form-box">
-                <div className="form-title">লগইন ফর্ম</div>
+            <div className="pl-overlay">
+              <div className="pl-box">
+                <div className="pl-title">লগইন</div>
 
-                <div className="form-group">
-                  <label className="form-label">ব্যবহারকারীর নাম</label>
+                {/* Username Input */}
+                <div className="pl-input-wrap">
+                  <span className="pl-icon">👤</span>
                   <input
-                    className="form-input"
+                    className="pl-input"
                     type="text"
-                    placeholder="ইউজারনেম লিখুন"
+                    placeholder="ইউজারনেম"
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
                   />
+                  {loginUsername && (
+                    <button
+                      className="pl-clear-btn"
+                      onClick={() => setLoginUsername("")}
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
 
-                <div className="form-group">
-                  <label className="form-label">পাসওয়ার্ড</label>
+                {/* Password Input */}
+                <div className="pl-input-wrap">
+                  <span className="pl-icon">🔒</span>
                   <input
-                    className="form-input"
-                    type="password"
-                    placeholder="পাসওয়ার্ড লিখুন"
+                    className="pl-input"
+                    type={showLoginPassword ? "text" : "password"}
+                    placeholder="পাসওয়ার্ড"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                   />
-                </div>
-
-                {loginError && <div className="form-error">{loginError}</div>}
-
-                <div className="form-btn-row">
+                  {loginPassword && (
+                    <button
+                      className="pl-clear-btn"
+                      onClick={() => setLoginPassword("")}
+                    >
+                      ✕
+                    </button>
+                  )}
                   <button
-                    className="form-btn-submit"
-                    onClick={handleManualLoginSubmit}
-                    disabled={loginLoading}
+                    className="pl-eye-btn"
+                    onClick={() => setShowLoginPassword(!showLoginPassword)}
                   >
-                    {loginLoading ? (
-                      <>
-                        <span className="btn-spinner"></span>
-                        <span>অপেক্ষা...</span>
-                      </>
-                    ) : (
-                      "লগইন"
-                    )}
-                  </button>
-                  <button
-                    className="form-btn-cancel"
-                    onClick={() => {
-                      setShowLoginModal(false);
-                      setLoginError("");
-                      setLoginUsername("");
-                      setLoginPassword("");
-                    }}
-                  >
-                    বাতিল
+                    {showLoginPassword ? "🙈" : "👁️"}
                   </button>
                 </div>
+
+                <div className="pl-row-between">
+                  <label className="pl-remember">
+                    <input
+                      type="checkbox"
+                      className="pl-checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                    />
+                    মনে রাখুন
+                  </label>
+                  <button className="pl-forgot">পাসওয়ার্ড ভুলে গেছেন?</button>
+                </div>
+
+                {loginError && <div className="pl-error">{loginError}</div>}
+
+                <button
+                  className="pl-login-btn"
+                  onClick={handleManualLoginSubmit}
+                  disabled={loginLoading}
+                >
+                  {loginLoading ? (
+                    <>
+                      <span className="btn-spinner"></span>
+                      <span>অপেক্ষা...</span>
+                    </>
+                  ) : (
+                    "লগইন"
+                  )}
+                </button>
+
+                <button
+                  className="pl-create-link"
+                  onClick={() => {
+                    setShowLoginModal(false);
+                    setShowRegister(true);
+                  }}
+                >
+                  অ্যাকাউন্ট তৈরি করুন
+                </button>
+
+                <div className="pl-divider">অথবা চালিয়ে যান</div>
+
+                <button className="pl-google-btn" title="Google">
+                  G
+                </button>
+
+                <button
+                  className="pl-close-circle"
+                  onClick={() => {
+                    setShowLoginModal(false);
+                    setLoginError("");
+                  }}
+                >
+                  ✕
+                </button>
               </div>
             </div>
           )}
