@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 const PAYMENT_CHANNELS = [
   { id: "bkash_d7", label: "Bkash D7 300+", type: "bkash", min: 300 },
@@ -30,6 +30,32 @@ function DepositPage({ onBack }) {
   const [trxId, setTrxId] = useState("");
   const [trxError, setTrxError] = useState("");
 
+  // Countdown state (07:52 = 472 seconds)
+  const [timeLeft, setTimeLeft] = useState(472);
+
+  useEffect(() => {
+    if (step !== 3) return;
+    if (timeLeft <= 0) return;
+
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [step, timeLeft]);
+
+  const formatTime = (secs) => {
+    const m = Math.floor(secs / 60);
+    const s = secs % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+
   const handleAmountSelect = (val) => {
     setAmount(String(val));
   };
@@ -38,6 +64,7 @@ function DepositPage({ onBack }) {
     if (!amount || Number(amount) < 300) return;
     setStep(2);
     setTimeout(() => {
+      setTimeLeft(472);
       setStep(3);
     }, 2000);
   };
@@ -360,6 +387,14 @@ function DepositPage({ onBack }) {
           }
           .pay-timer-text span {
             color: #dc2626;
+            font-weight: 900;
+          }
+          .pay-timer-expired {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 800;
+            color: #dc2626;
+            margin-top: 6px;
           }
 
           .pay-note {
@@ -459,9 +494,16 @@ function DepositPage({ onBack }) {
           </div>
 
           <div className="pay-send-title">সেন্ড মানি</div>
-          <div className="pay-timer-text">
-            বাকি সময় <span>07:52</span>
-          </div>
+
+          {timeLeft > 0 ? (
+            <div className="pay-timer-text">
+              বাকি সময় <span>{formatTime(timeLeft)}</span>
+            </div>
+          ) : (
+            <div className="pay-timer-expired">
+              সময় শেষ! দয়া করে আবার চেষ্টা করুন।
+            </div>
+          )}
 
           <div className="pay-note">
             <strong>সতর্কতা:</strong>
