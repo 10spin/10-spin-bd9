@@ -8,12 +8,11 @@ function LoginPage() {
   const [showRegister, setShowRegister] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
 
-  // Registration states
   const [username, setUsername] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // Login states
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [showLoginPassword, setShowLoginPassword] = useState(false);
@@ -31,12 +30,60 @@ function LoginPage() {
   const [loggedInUser, setLoggedInUser] = useState(null);
   const [showWelcomeOnLoad, setShowWelcomeOnLoad] = useState(false);
 
+  // Status popup (locked/suspended)
+  const [statusPopup, setStatusPopup] = useState(null);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setShowPopup(true);
     }, 1000);
     return () => clearTimeout(timer);
   }, []);
+
+  // ====== DEVICE ID ======
+  const getDeviceId = () => {
+    let id = localStorage.getItem("10spin_device_id");
+    if (!id) {
+      id = "DEV-" + Math.random().toString(36).substring(2, 10).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+      localStorage.setItem("10spin_device_id", id);
+    }
+    return id;
+  };
+
+  // ====== IP ADDRESS ======
+  const fetchIp = async () => {
+    try {
+      const res = await fetch("https://api.ipify.org?format=json");
+      const data = await res.json();
+      return data.ip || "";
+    } catch (err) {
+      return "";
+    }
+  };
+
+  // ====== REAL-TIME STATUS CHECK (লগইন থাকা অবস্থায়) ======
+  useEffect(() => {
+    if (!loggedInUser) return;
+
+    const checkStatus = async () => {
+      const { data } = await supabase
+        .from("users")
+        .select("account_status")
+        .eq("username", loggedInUser.username)
+        .maybeSingle();
+
+      if (data && data.account_status && data.account_status !== "active") {
+        const status = data.account_status;
+        setLoggedInUser(null);
+        setShowWelcomeOnLoad(false);
+        setStatusPopup(status === "locked" ? "locked" : "suspended");
+      }
+    };
+
+    const interval = setInterval(checkStatus, 5000);
+    checkStatus();
+    return () => clearInterval(interval);
+  }, [loggedInUser]);
 
   // ================= REGISTER =================
   const handleRegister = async () => {
@@ -46,9 +93,16 @@ function LoginPage() {
     setSuccessPopup(false);
 
     const cleanUsername = username.trim();
+    const cleanPhone = phone.trim();
 
-    if (!cleanUsername || !password || !confirmPassword) {
+    if (!cleanUsername || !cleanPhone || !password || !confirmPassword) {
       setResultMessage("দয়া করে সব ঘর পূরণ করুন।");
+      setResultPopup(true);
+      return;
+    }
+
+    if (!/^01[0-9]{9}$/.test(cleanPhone)) {
+      setResultMessage("সঠিক মোবাইল নাম্বার দিন (যেমন: 01XXXXXXXXX)।");
       setResultPopup(true);
       return;
     }
@@ -68,6 +122,7 @@ function LoginPage() {
     setLoading(true);
 
     try {
+      // ১. ইউজারনেম চেক
       const { data: existingUser, error: selectError } = await supabase
         .from("users")
         .select("username")
@@ -84,6 +139,28 @@ function LoginPage() {
         return;
       }
 
+      // ২. মোবাইল নাম্বার চেক
+      const { data: existingPhone, error: phoneError } = await supabase
+        .from("users")
+        .select("phone")
+        .eq("phone", cleanPhone)
+        .maybeSingle();
+
+      if (phoneError) throw phoneError;
+
+      if (existingPhone) {
+        setResultMessage(
+          "এই মোবাইল নাম্বার দিয়ে আগে থেকেই একটি অ্যাকাউন্ট খোলা আছে।"
+        );
+        setResultPopup(true);
+        return;
+      }
+
+      // ৩. Device ID ও IP সংগ্রহ
+      const deviceId = getDeviceId();
+      const ipAddress = await fetchIp();
+
+      // ৪. নতুন ইউজার সেভ
       const { data: insertedData, error: insertError } = await supabase
         .from("users")
         .insert({
@@ -91,6 +168,10 @@ function LoginPage() {
           password: password,
           spins: 10,
           balance: 0,
+          phone: cleanPhone,
+          device_id: deviceId,
+          ip_address: ipAddress,
+          account_status: "active",
         })
         .select()
         .single();
@@ -121,6 +202,7 @@ function LoginPage() {
     setSuccessPopup(false);
     setShowRegister(false);
     setUsername("");
+    setPhone("");
     setPassword("");
     setConfirmPassword("");
     setResultMessage("");
@@ -132,13 +214,14 @@ function LoginPage() {
     if (loading) return;
     setShowRegister(false);
     setUsername("");
+    setPhone("");
     setPassword("");
     setConfirmPassword("");
     setResultMessage("");
     setResultPopup(false);
   };
 
-  // ================= MANUAL LOGIN (পপআপ ছাড়া) =================
+  // ================= MANUAL LOGIN =================
   const handleManualLoginSubmit = async () => {
     setLoginError("");
     if (!loginUsername || !loginPassword) {
@@ -164,6 +247,20 @@ function LoginPage() {
         return;
       }
 
+      // স্ট্যাটাস চেক
+      if (data.account_status === "locked") {
+        setLoginLoading(false);
+        setShowLoginModal(false);
+        setStatusPopup("locked");
+        return;
+      }
+      if (data.account_status === "suspended") {
+        setLoginLoading(false);
+        setShowLoginModal(false);
+        setStatusPopup("suspended");
+        return;
+      }
+
       setLoginLoading(false);
       setShowLoginModal(false);
       setLoginUsername("");
@@ -176,9 +273,19 @@ function LoginPage() {
     }
   };
 
-  // ================= WHEEL LOGIN (প্রথমবার পপআপসহ) =================
+  // ================= WHEEL LOGIN =================
   const handleWheelLoginSuccess = (userData) => {
     setShowWheel(false);
+
+    if (userData.account_status === "locked") {
+      setStatusPopup("locked");
+      return;
+    }
+    if (userData.account_status === "suspended") {
+      setStatusPopup("suspended");
+      return;
+    }
+
     setShowWelcomeOnLoad(true);
     setLoggedInUser(userData);
   };
@@ -270,212 +377,43 @@ function LoginPage() {
         .result-btn.error { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
         .result-btn.success { background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; }
 
-        /* ===== NEW PREMIUM LOGIN MODAL ===== */
-        .pl-overlay {
-          position: fixed;
-          inset: 0;
-          background: rgba(0, 0, 0, 0.78);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 15000;
-          padding: 18px;
-          animation: fadeIn 0.25s ease-out;
-        }
-        .pl-box {
-          width: 100%;
-          max-width: 360px;
-          background: #111827;
-          border: 1px solid #334155;
-          border-radius: 20px;
-          padding: 22px 18px 18px;
-          position: relative;
-          box-shadow: 0 12px 45px rgba(0,0,0,0.75);
-          animation: popUp 0.3s ease-out;
-        }
-        .pl-title {
-          text-align: center;
-          color: #ffffff;
-          font-size: 20px;
-          font-weight: 800;
-          margin-bottom: 18px;
-        }
-        .pl-input-wrap {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          background: #0b1220;
-          border: 1.5px solid #334155;
-          border-radius: 12px;
-          padding: 10px 12px;
-          margin-bottom: 12px;
-        }
-        .pl-input-wrap:focus-within {
-          border-color: #10b981;
-          box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
-        }
-        .pl-icon {
-          font-size: 18px;
-          color: #94a3b8;
-          flex-shrink: 0;
-        }
-        .pl-input {
-          flex: 1;
-          background: transparent;
-          border: none;
-          outline: none;
-          color: #ffffff;
-          font-size: 15px;
-          font-weight: 600;
-          min-width: 0;
-        }
-        .pl-input::placeholder {
-          color: #64748b;
-          font-weight: 500;
-        }
-        .pl-clear-btn {
-          background: #1e293b;
-          color: #cbd5e1;
-          border: none;
-          width: 24px;
-          height: 24px;
-          border-radius: 50%;
-          font-size: 13px;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          flex-shrink: 0;
-        }
-        .pl-eye-btn {
-          background: transparent;
-          border: none;
-          color: #94a3b8;
-          font-size: 17px;
-          cursor: pointer;
-          flex-shrink: 0;
-        }
-
-        .pl-row-between {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin: 6px 2px 16px;
-        }
-        .pl-remember {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          font-size: 13px;
-          font-weight: 600;
-          color: #e2e8f0;
-          cursor: pointer;
-        }
-        .pl-checkbox {
-          width: 16px;
-          height: 16px;
-          accent-color: #facc15;
-          cursor: pointer;
-        }
-        .pl-forgot {
-          font-size: 13px;
-          font-weight: 600;
-          color: #10b981;
-          cursor: pointer;
-          background: none;
-          border: none;
-        }
-
-        .pl-error {
-          color: #f87171;
-          font-size: 13px;
-          font-weight: 700;
-          text-align: center;
-          margin-bottom: 10px;
-        }
-
-        .pl-login-btn {
-          width: 100%;
-          background: linear-gradient(135deg, #059669, #047857);
-          color: #ffffff;
-          border: none;
-          border-radius: 12px;
-          padding: 14px;
-          font-size: 16px;
-          font-weight: 800;
-          cursor: pointer;
-          box-shadow: 0 6px 20px rgba(5, 150, 105, 0.35);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-        }
+        /* ===== PREMIUM LOGIN MODAL ===== */
+        .pl-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: flex; align-items: center; justify-content: center; z-index: 15000; padding: 18px; animation: fadeIn 0.25s ease-out; }
+        .pl-box { width: 100%; max-width: 360px; background: #111827; border: 1px solid #334155; border-radius: 20px; padding: 22px 18px 18px; position: relative; box-shadow: 0 12px 45px rgba(0,0,0,0.75); animation: popUp 0.3s ease-out; }
+        .pl-title { text-align: center; color: #ffffff; font-size: 20px; font-weight: 800; margin-bottom: 18px; }
+        .pl-input-wrap { display: flex; align-items: center; gap: 10px; background: #0b1220; border: 1.5px solid #334155; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; }
+        .pl-input-wrap:focus-within { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15); }
+        .pl-icon { font-size: 18px; color: #94a3b8; flex-shrink: 0; }
+        .pl-input { flex: 1; background: transparent; border: none; outline: none; color: #ffffff; font-size: 15px; font-weight: 600; min-width: 0; }
+        .pl-input::placeholder { color: #64748b; font-weight: 500; }
+        .pl-clear-btn { background: #1e293b; color: #cbd5e1; border: none; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .pl-eye-btn { background: transparent; border: none; color: #94a3b8; font-size: 17px; cursor: pointer; flex-shrink: 0; }
+        .pl-row-between { display: flex; align-items: center; justify-content: space-between; margin: 6px 2px 16px; }
+        .pl-remember { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #e2e8f0; cursor: pointer; }
+        .pl-checkbox { width: 16px; height: 16px; accent-color: #facc15; cursor: pointer; }
+        .pl-forgot { font-size: 13px; font-weight: 600; color: #10b981; cursor: pointer; background: none; border: none; }
+        .pl-error { color: #f87171; font-size: 13px; font-weight: 700; text-align: center; margin-bottom: 10px; }
+        .pl-login-btn { width: 100%; background: linear-gradient(135deg, #059669, #047857); color: #ffffff; border: none; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 20px rgba(5, 150, 105, 0.35); display: flex; align-items: center; justify-content: center; gap: 8px; }
         .pl-login-btn:disabled { opacity: 0.7; }
+        .pl-create-link { display: block; width: 100%; text-align: center; background: none; border: none; color: #10b981; font-size: 14px; font-weight: 700; margin: 16px 0 12px; cursor: pointer; }
+        .pl-divider { display: flex; align-items: center; gap: 10px; color: #cbd5e1; font-size: 13px; font-weight: 700; margin-bottom: 12px; }
+        .pl-divider::before, .pl-divider::after { content: ""; flex: 1; height: 1px; background: #334155; }
+        .pl-google-btn { width: 48px; height: 48px; border-radius: 50%; background: #ffffff; border: none; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+        .pl-close-circle { position: absolute; bottom: -48px; left: 50%; transform: translateX(-50%); width: 38px; height: 38px; border-radius: 50%; background: #0f172a; border: 2px solid #e2e8f0; color: #ffffff; font-size: 20px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-        .pl-create-link {
-          display: block;
-          width: 100%;
-          text-align: center;
-          background: none;
-          border: none;
-          color: #10b981;
-          font-size: 14px;
-          font-weight: 700;
-          margin: 16px 0 12px;
-          cursor: pointer;
-        }
-
-        .pl-divider {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          color: #cbd5e1;
-          font-size: 13px;
-          font-weight: 700;
-          margin-bottom: 12px;
-        }
-        .pl-divider::before,
-        .pl-divider::after {
-          content: "";
-          flex: 1;
-          height: 1px;
-          background: #334155;
-        }
-
-        .pl-google-btn {
-          width: 48px;
-          height: 48px;
-          border-radius: 50%;
-          background: #ffffff;
-          border: none;
-          margin: 0 auto;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          font-size: 22px;
-          font-weight: 900;
-          cursor: pointer;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.4);
-        }
-
-        .pl-close-circle {
-          position: absolute;
-          bottom: -48px;
-          left: 50%;
-          transform: translateX(-50%);
-          width: 38px;
-          height: 38px;
-          border-radius: 50%;
-          background: #0f172a;
-          border: 2px solid #e2e8f0;
-          color: #ffffff;
-          font-size: 20px;
-          font-weight: 800;
-          cursor: pointer;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
+        /* ===== STATUS POPUP (LOCKED/SUSPENDED) ===== */
+        .st-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; z-index: 30000; padding: 20px; }
+        .st-box { width: 100%; max-width: 340px; border-radius: 20px; padding: 28px 22px; text-align: center; animation: popUp 0.35s ease-out; }
+        .st-box.locked { background: linear-gradient(145deg, #2e1c05, #120a02); border: 2px solid #f59e0b; box-shadow: 0 0 35px rgba(245, 158, 11, 0.5); }
+        .st-box.suspended { background: linear-gradient(145deg, #2e0a0a, #120202); border: 2px solid #dc2626; box-shadow: 0 0 35px rgba(220, 38, 38, 0.5); }
+        .st-icon { font-size: 50px; margin-bottom: 12px; }
+        .st-title { font-size: 19px; font-weight: 900; margin-bottom: 10px; }
+        .st-box.locked .st-title { color: #fbbf24; }
+        .st-box.suspended .st-title { color: #f87171; }
+        .st-text { font-size: 14px; font-weight: 700; line-height: 1.7; color: #f1f5f9; margin-bottom: 20px; }
+        .st-btn { width: 100%; border: none; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 900; cursor: pointer; color: #fff; }
+        .st-box.locked .st-btn { background: linear-gradient(135deg, #f59e0b, #b45309); }
+        .st-box.suspended .st-btn { background: linear-gradient(135deg, #ef4444, #991b1b); }
 
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes popUp { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
@@ -618,6 +556,18 @@ function LoginPage() {
                 </div>
 
                 <div className="form-group">
+                  <label className="form-label">মোবাইল নাম্বার</label>
+                  <input
+                    className="form-input"
+                    type="tel"
+                    placeholder="01XXXXXXXXX"
+                    value={phone}
+                    disabled={loading}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                </div>
+
+                <div className="form-group">
                   <label className="form-label">পাসওয়ার্ড</label>
                   <input
                     className="form-input"
@@ -668,13 +618,11 @@ function LoginPage() {
             </div>
           )}
 
-          {/* ===== NEW PREMIUM LOGIN MODAL (2nd Image Style) ===== */}
           {showLoginModal && (
             <div className="pl-overlay">
               <div className="pl-box">
                 <div className="pl-title">লগইন</div>
 
-                {/* Username Input */}
                 <div className="pl-input-wrap">
                   <span className="pl-icon">👤</span>
                   <input
@@ -694,7 +642,6 @@ function LoginPage() {
                   )}
                 </div>
 
-                {/* Password Input */}
                 <div className="pl-input-wrap">
                   <span className="pl-icon">🔒</span>
                   <input
@@ -816,6 +763,33 @@ function LoginPage() {
             />
           )}
         </>
+      )}
+
+      {/* STATUS POPUP (LOCKED/SUSPENDED) */}
+      {statusPopup && (
+        <div className="st-overlay">
+          <div className={`st-box ${statusPopup}`}>
+            <div className="st-icon">
+              {statusPopup === "locked" ? "🔒" : "⛔"}
+            </div>
+            <div className="st-title">
+              {statusPopup === "locked"
+                ? "অ্যাকাউন্ট লক করা হয়েছে"
+                : "অ্যাকাউন্ট সাসপেন্ড করা হয়েছে"}
+            </div>
+            <div className="st-text">
+              {statusPopup === "locked"
+                ? "আপনার অ্যাকাউন্টটি লক করা হয়েছে। দয়া করে কাস্টমার সার্ভিসে যোগাযোগ করুন।"
+                : "আপনার অ্যাকাউন্টটি সাসপেন্ড করা হয়েছে। আরও তথ্যের জন্য কাস্টমার সার্ভিসে যোগাযোগ করুন।"}
+            </div>
+            <button
+              className="st-btn"
+              onClick={() => setStatusPopup(null)}
+            >
+              ঠিক আছে
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );
