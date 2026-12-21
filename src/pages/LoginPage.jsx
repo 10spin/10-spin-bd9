@@ -29,9 +29,16 @@ function LoginPage() {
   const [showWheel, setShowWheel] = useState(false);
   const [loggedInUser, setLoggedInUser] = useState(null);
   const [showWelcomeOnLoad, setShowWelcomeOnLoad] = useState(false);
-
-  // Status popup (locked/suspended)
   const [statusPopup, setStatusPopup] = useState(null);
+
+  // ====== রেফারেল ক্যাপচার (URL থেকে) ======
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("ref");
+    if (ref && ref.trim()) {
+      localStorage.setItem("10spin_referred_by", ref.trim());
+    }
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -44,7 +51,11 @@ function LoginPage() {
   const getDeviceId = () => {
     let id = localStorage.getItem("10spin_device_id");
     if (!id) {
-      id = "DEV-" + Math.random().toString(36).substring(2, 10).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
+      id =
+        "DEV-" +
+        Math.random().toString(36).substring(2, 10).toUpperCase() +
+        "-" +
+        Date.now().toString(36).toUpperCase();
       localStorage.setItem("10spin_device_id", id);
     }
     return id;
@@ -61,7 +72,7 @@ function LoginPage() {
     }
   };
 
-  // ====== REAL-TIME STATUS CHECK (লগইন থাকা অবস্থায়) ======
+  // ====== REAL-TIME STATUS CHECK ======
   useEffect(() => {
     if (!loggedInUser) return;
 
@@ -122,7 +133,6 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      // ১. ইউজারনেম চেক
       const { data: existingUser, error: selectError } = await supabase
         .from("users")
         .select("username")
@@ -139,7 +149,6 @@ function LoginPage() {
         return;
       }
 
-      // ২. মোবাইল নাম্বার চেক
       const { data: existingPhone, error: phoneError } = await supabase
         .from("users")
         .select("phone")
@@ -156,11 +165,34 @@ function LoginPage() {
         return;
       }
 
-      // ৩. Device ID ও IP সংগ্রহ
       const deviceId = getDeviceId();
       const ipAddress = await fetchIp();
 
-      // ৪. নতুন ইউজার সেভ
+      // রেফারেল চেক
+      const referredBy = localStorage.getItem("10spin_referred_by") || null;
+      let isSelfReferral = false;
+
+      if (referredBy) {
+        // রেফারকারীর ডিভাইস/আইপি চেক
+        const { data: referrerData } = await supabase
+          .from("users")
+          .select("device_id, ip_address")
+          .eq("username", referredBy)
+          .maybeSingle();
+
+        if (referrerData) {
+          if (
+            (deviceId && referrerData.device_id === deviceId) ||
+            (ipAddress && referrerData.ip_address === ipAddress)
+          ) {
+            isSelfReferral = true;
+          }
+        } else {
+          // রেফারকারী নেই → বাতিল
+          localStorage.removeItem("10spin_referred_by");
+        }
+      }
+
       const { data: insertedData, error: insertError } = await supabase
         .from("users")
         .insert({
@@ -172,11 +204,24 @@ function LoginPage() {
           device_id: deviceId,
           ip_address: ipAddress,
           account_status: "active",
+          has_deposited: false,
+          referred_by: referredBy,
         })
         .select()
         .single();
 
       if (insertError) throw insertError;
+
+      // রেফারেল টেবিলে এন্ট্রি
+      if (referredBy) {
+        await supabase.from("referrals").insert({
+          referrer_username: referredBy,
+          referred_username: cleanUsername,
+          bonus_given: false,
+          self_referral_flag: isSelfReferral,
+        });
+        localStorage.removeItem("10spin_referred_by");
+      }
 
       setRegisteredUser(
         insertedData || {
@@ -247,7 +292,6 @@ function LoginPage() {
         return;
       }
 
-      // স্ট্যাটাস চেক
       if (data.account_status === "locked") {
         setLoginLoading(false);
         setShowLoginModal(false);
@@ -377,7 +421,6 @@ function LoginPage() {
         .result-btn.error { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; }
         .result-btn.success { background: linear-gradient(135deg, #eab308, #ca8a04); color: #000; }
 
-        /* ===== PREMIUM LOGIN MODAL ===== */
         .pl-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); display: flex; align-items: center; justify-content: center; z-index: 15000; padding: 18px; animation: fadeIn 0.25s ease-out; }
         .pl-box { width: 100%; max-width: 360px; background: #111827; border: 1px solid #334155; border-radius: 20px; padding: 22px 18px 18px; position: relative; box-shadow: 0 12px 45px rgba(0,0,0,0.75); animation: popUp 0.3s ease-out; }
         .pl-title { text-align: center; color: #ffffff; font-size: 20px; font-weight: 800; margin-bottom: 18px; }
@@ -401,7 +444,6 @@ function LoginPage() {
         .pl-google-btn { width: 48px; height: 48px; border-radius: 50%; background: #ffffff; border: none; margin: 0 auto; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
         .pl-close-circle { position: absolute; bottom: -48px; left: 50%; transform: translateX(-50%); width: 38px; height: 38px; border-radius: 50%; background: #0f172a; border: 2px solid #e2e8f0; color: #ffffff; font-size: 20px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 
-        /* ===== STATUS POPUP (LOCKED/SUSPENDED) ===== */
         .st-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; z-index: 30000; padding: 20px; }
         .st-box { width: 100%; max-width: 340px; border-radius: 20px; padding: 28px 22px; text-align: center; animation: popUp 0.35s ease-out; }
         .st-box.locked { background: linear-gradient(145deg, #2e1c05, #120a02); border: 2px solid #f59e0b; box-shadow: 0 0 35px rgba(245, 158, 11, 0.5); }
@@ -765,7 +807,6 @@ function LoginPage() {
         </>
       )}
 
-      {/* STATUS POPUP (LOCKED/SUSPENDED) */}
       {statusPopup && (
         <div className="st-overlay">
           <div className={`st-box ${statusPopup}`}>
