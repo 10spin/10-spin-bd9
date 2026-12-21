@@ -131,10 +131,13 @@ const ACCOUNT_MENU = [
   { icon: "➡️", label: "লগআউট" },
 ];
 
+const REFERRAL_BASE_URL = "https://10-spin-bd9.vercel.app";
+
 function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [activeTab, setActiveTab] = useState("hot");
   const [showWelcomePopup, setShowWelcomePopup] = useState(false);
   const [gamePopup, setGamePopup] = useState(null);
+  const [referralLockPopup, setReferralLockPopup] = useState(false);
   const [showAccountPage, setShowAccountPage] = useState(false);
   const [showDepositPage, setShowDepositPage] = useState(false);
 
@@ -142,8 +145,13 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [activeNotif, setActiveNotif] = useState(null);
   const [balance, setBalance] = useState(Number(user?.balance ?? 0));
   const [hasDeposited, setHasDeposited] = useState(!!user?.has_deposited);
+  const [referralUnlocked, setReferralUnlocked] = useState(
+    !!user?.referral_unlocked
+  );
+  const [copySuccess, setCopySuccess] = useState(false);
 
   const username = user?.username || "user";
+  const referralLink = `${REFERRAL_BASE_URL}/?ref=${username}`;
 
   useEffect(() => {
     if (showWelcomeOnLoad && !user?.has_deposited) {
@@ -156,19 +164,18 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     if (!username || username === "user") return;
 
     const checkData = async () => {
-      // ১. ইউজারের সর্বশেষ ব্যালেন্স ও has_deposited আনা
       const { data: userData } = await supabase
         .from("users")
-        .select("balance, has_deposited")
+        .select("balance, has_deposited, referral_unlocked")
         .eq("username", username)
         .maybeSingle();
 
       if (userData) {
         setBalance(Number(userData.balance ?? 0));
         setHasDeposited(!!userData.has_deposited);
+        setReferralUnlocked(!!userData.referral_unlocked);
       }
 
-      // ২. অপঠিত নোটিফিকেশন আনা
       const { data: notifs } = await supabase
         .from("notifications")
         .select("*")
@@ -179,7 +186,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       if (notifs && notifs.length > 0) {
         setNotifications(notifs);
         setActiveNotif(notifs[0]);
-        // সব অপঠিত নোটিফিকেশন read করে দেওয়া
         await supabase
           .from("notifications")
           .update({ is_read: true })
@@ -201,12 +207,45 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     }
   };
 
+  // ====== গেমে ক্লিক (দুই স্তরের লক) ======
   const handleGameClick = (gameName) => {
-    if (hasDeposited) {
-      alert(`"${gameName}" গেমটি খোলা হচ্ছে...`);
+    if (!hasDeposited) {
+      setGamePopup(gameName);
       return;
     }
-    setGamePopup(gameName);
+    if (!referralUnlocked) {
+      setReferralLockPopup(true);
+      return;
+    }
+    alert(`"${gameName}" গেমটি খোলা হচ্ছে...`);
+  };
+
+  // ====== কপি রেফারেল লিংক ======
+  const handleCopyLink = () => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(referralLink);
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
+    }
+  };
+
+  // ====== শেয়ার ======
+  const handleShare = async () => {
+    const shareText = `🎰 10 Spin এ যোগ দিন! ফ্রি স্পিন ও বোনাস জিতুন!\nআমার রেফারেল লিংক: ${referralLink}`;
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "10 Spin",
+          text: shareText,
+          url: referralLink,
+        });
+      } catch (err) {
+        // ইউজার বাতিল করলে কিছু করার নেই
+      }
+    } else {
+      handleCopyLink();
+    }
   };
 
   const handleMenuClick = (label) => {
@@ -378,6 +417,27 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .game-popup-game-name { color: #c4b5fd; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
         .game-popup-big-text { color: #facc15; font-size: 19px; font-weight: 900; line-height: 1.6; margin-bottom: 20px; text-shadow: 0 0 14px rgba(250, 204, 21, 0.5); }
 
+        /* ===== REFERRAL LOCK POPUP ===== */
+        .ref-box { width: 100%; max-width: 370px; background: linear-gradient(145deg, #1e1b4b, #0f0a2e); border: 2px solid #facc15; border-radius: 22px; padding: 24px 18px 20px; text-align: center; box-shadow: 0 0 45px rgba(250, 204, 21, 0.45); animation: hpPopUp 0.35s ease-out; }
+        .ref-top-icon { font-size: 46px; margin-bottom: 8px; }
+        .ref-headline { color: #facc15; font-size: 20px; font-weight: 900; line-height: 1.4; margin-bottom: 8px; text-shadow: 0 0 12px rgba(250, 204, 21, 0.6); }
+        .ref-bonus-badge { display: inline-block; background: linear-gradient(135deg, #f59e0b, #dc2626); color: #fff; font-size: 18px; font-weight: 900; padding: 6px 18px; border-radius: 20px; margin-bottom: 12px; box-shadow: 0 4px 16px rgba(220, 38, 38, 0.5); }
+        .ref-desc { color: #e2e8f0; font-size: 13px; font-weight: 700; line-height: 1.7; margin-bottom: 16px; }
+
+        .ref-link-box { display: flex; align-items: center; gap: 6px; background: #0b1220; border: 1.5px solid #facc15; border-radius: 10px; padding: 10px 10px; margin-bottom: 12px; }
+        .ref-link-input { flex: 1; background: transparent; border: none; color: #fde68a; font-size: 12px; font-weight: 700; outline: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .ref-copy-btn { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+
+        .ref-share-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; }
+        .ref-share-btn { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff; border: none; cursor: pointer; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
+        .ref-sh-fb { background: #1877f2; }
+        .ref-sh-msg { background: linear-gradient(135deg, #0084ff, #a334fa); }
+        .ref-sh-wa { background: #25d366; }
+        .ref-sh-tg { background: #229ed9; }
+        .ref-sh-imo { background: #1e88e5; }
+
+        .ref-close-btn { width: 100%; background: #475569; color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
+
         /* Notification Popup */
         .notif-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; z-index: 40000; padding: 20px; }
         .notif-box { width: 100%; max-width: 350px; border-radius: 20px; padding: 26px 20px; text-align: center; animation: hpPopUp 0.35s ease-out; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; box-shadow: 0 0 35px rgba(16, 185, 129, 0.5); }
@@ -452,6 +512,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         </div>
       </div>
 
+      {/* ১ম লক: ডিপোজিট প্রয়োজন */}
       {showWelcomePopup && (
         <div className="hp-popup-overlay">
           <div className="hp-popup-box">
@@ -499,6 +560,83 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
                 বাতিল
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ২য় লক: রেফারেল প্রয়োজন */}
+      {referralLockPopup && (
+        <div className="hp-popup-overlay">
+          <div className="ref-box">
+            <div className="ref-top-icon">🎁</div>
+            <div className="ref-headline">গেমে নয়, রেফারেন্সে জিতুন!</div>
+            <div className="ref-bonus-badge">৳ ৫০০ পুরস্কার</div>
+            <div className="ref-desc">
+              ১ জন বন্ধুকে আমন্ত্রণ করুন আর জিতুন ৫০০ টাকা পুরস্কার! এবং সঙ্গে সঙ্গে উত্তোলন আনলক করুন। গেম প্রচার এবং আপনার লস রিকভারি করার জন্য আমরা দিচ্ছি এই স্পেশাল সুযোগ।
+            </div>
+
+            <div className="ref-link-box">
+              <input
+                className="ref-link-input"
+                type="text"
+                value={referralLink}
+                readOnly
+              />
+              <button className="ref-copy-btn" onClick={handleCopyLink}>
+                {copySuccess ? "✓ কপি হয়েছে" : "কপি করুন"}
+              </button>
+            </div>
+
+            <div className="ref-share-row">
+              <button
+                className="ref-share-btn ref-sh-fb"
+                onClick={() =>
+                  window.open(
+                    `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`,
+                    "_blank"
+                  )
+                }
+              >
+                f
+              </button>
+              <button
+                className="ref-share-btn ref-sh-wa"
+                onClick={() =>
+                  window.open(
+                    `https://wa.me/?text=${encodeURIComponent(
+                      "10 Spin এ যোগ দিন! " + referralLink
+                    )}`,
+                    "_blank"
+                  )
+                }
+              >
+                ✆
+              </button>
+              <button
+                className="ref-share-btn ref-sh-tg"
+                onClick={() =>
+                  window.open(
+                    `https://t.me/share/url?url=${encodeURIComponent(referralLink)}`,
+                    "_blank"
+                  )
+                }
+              >
+                ✈
+              </button>
+              <button
+                className="ref-share-btn ref-sh-msg"
+                onClick={handleShare}
+              >
+                💬
+              </button>
+            </div>
+
+            <button
+              className="ref-close-btn"
+              onClick={() => setReferralLockPopup(false)}
+            >
+              বন্ধ করুন
+            </button>
           </div>
         </div>
       )}
