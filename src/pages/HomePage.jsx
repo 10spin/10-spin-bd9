@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import DepositPage from "./DepositPage";
+import ReferralPage from "./ReferralPage";
 import { supabase } from "../supabaseClient";
 
 const GAMES_DATA = [
@@ -140,6 +141,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [referralLockPopup, setReferralLockPopup] = useState(false);
   const [showAccountPage, setShowAccountPage] = useState(false);
   const [showDepositPage, setShowDepositPage] = useState(false);
+  const [showReferralPage, setShowReferralPage] = useState(false);
 
   const [notifications, setNotifications] = useState([]);
   const [activeNotif, setActiveNotif] = useState(null);
@@ -220,7 +222,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     alert(`"${gameName}" গেমটি খোলা হচ্ছে...`);
   };
 
-  // ====== কপি রেফারেল লিংক ======
   const handleCopyLink = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(referralLink);
@@ -229,7 +230,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     }
   };
 
-  // ====== শেয়ার ======
   const handleShare = async () => {
     const shareText = `🎰 10 Spin এ যোগ দিন! ফ্রি স্পিন ও বোনাস জিতুন!\nআমার রেফারেল লিংক: ${referralLink}`;
 
@@ -240,9 +240,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           text: shareText,
           url: referralLink,
         });
-      } catch (err) {
-        // ইউজার বাতিল করলে কিছু করার নেই
-      }
+      } catch (err) {}
     } else {
       handleCopyLink();
     }
@@ -253,8 +251,20 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       onLogout();
     } else if (label === "জমা রেকর্ড") {
       setShowDepositPage(true);
+    } else if (label === "বন্ধুদের আমন্ত্রণ জানান") {
+      setShowReferralPage(true);
     }
   };
+
+  // ============ REFERRAL PAGE ============
+  if (showReferralPage) {
+    return (
+      <ReferralPage
+        user={{ ...user, balance }}
+        onBack={() => setShowReferralPage(false)}
+      />
+    );
+  }
 
   // ============ DEPOSIT PAGE ============
   if (showDepositPage) {
@@ -417,7 +427,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .game-popup-game-name { color: #c4b5fd; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
         .game-popup-big-text { color: #facc15; font-size: 19px; font-weight: 900; line-height: 1.6; margin-bottom: 20px; text-shadow: 0 0 14px rgba(250, 204, 21, 0.5); }
 
-        /* ===== REFERRAL LOCK POPUP ===== */
         .ref-box { width: 100%; max-width: 370px; background: linear-gradient(145deg, #1e1b4b, #0f0a2e); border: 2px solid #facc15; border-radius: 22px; padding: 24px 18px 20px; text-align: center; box-shadow: 0 0 45px rgba(250, 204, 21, 0.45); animation: hpPopUp 0.35s ease-out; }
         .ref-top-icon { font-size: 46px; margin-bottom: 8px; }
         .ref-headline { color: #facc15; font-size: 20px; font-weight: 900; line-height: 1.4; margin-bottom: 8px; text-shadow: 0 0 12px rgba(250, 204, 21, 0.6); }
@@ -438,7 +447,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
 
         .ref-close-btn { width: 100%; background: #475569; color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
 
-        /* Notification Popup */
         .notif-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; z-index: 40000; padding: 20px; }
         .notif-box { width: 100%; max-width: 350px; border-radius: 20px; padding: 26px 20px; text-align: center; animation: hpPopUp 0.35s ease-out; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; box-shadow: 0 0 35px rgba(16, 185, 129, 0.5); }
         .notif-box.error { background: linear-gradient(145deg, #2e0f0f, #160606); border-color: #ef4444; box-shadow: 0 0 35px rgba(239, 68, 68, 0.5); }
@@ -512,7 +520,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         </div>
       </div>
 
-      {/* ১ম লক: ডিপোজিট প্রয়োজন */}
       {showWelcomePopup && (
         <div className="hp-popup-overlay">
           <div className="hp-popup-box">
@@ -564,7 +571,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         </div>
       )}
 
-      {/* ২য় লক: রেফারেল প্রয়োজন */}
       {referralLockPopup && (
         <div className="hp-popup-overlay">
           <div className="ref-box">
@@ -641,7 +647,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         </div>
       )}
 
-      {/* NOTIFICATION POPUP (from admin) */}
       {activeNotif && (
         <div className="notif-overlay">
           <div className={`notif-box ${activeNotif.type === "error" ? "error" : ""}`}>
