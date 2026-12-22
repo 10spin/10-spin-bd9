@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import DepositPage from "./DepositPage";
 import ReferralPage from "./ReferralPage";
 import WithdrawPage from "./WithdrawPage";
+import GamePlay from "../components/GamePlay";
 import { supabase } from "../supabaseClient";
 
 const GAMES_DATA = [
@@ -144,6 +145,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [showDepositPage, setShowDepositPage] = useState(false);
   const [showReferralPage, setShowReferralPage] = useState(false);
   const [showWithdrawPage, setShowWithdrawPage] = useState(false);
+  const [activeGame, setActiveGame] = useState(null);
 
   const [notifications, setNotifications] = useState([]);
   const [activeNotif, setActiveNotif] = useState(null);
@@ -211,16 +213,17 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     }
   };
 
-  const handleGameClick = (gameName) => {
+  // ====== গেমে ক্লিক (দুই স্তরের লক + গেম ওপেন) ======
+  const handleGameClick = (game) => {
     if (!hasDeposited) {
-      setGamePopup(gameName);
+      setGamePopup(game.name);
       return;
     }
     if (!referralUnlocked) {
       setReferralLockPopup(true);
       return;
     }
-    alert(`"${gameName}" গেমটি খোলা হচ্ছে...`);
+    setActiveGame(game);
   };
 
   const handleCopyLink = () => {
@@ -258,6 +261,18 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       setShowWithdrawPage(true);
     }
   };
+
+  // ============ GAMEPLAY ============
+  if (activeGame) {
+    return (
+      <GamePlay
+        game={activeGame}
+        user={{ ...user, balance }}
+        onClose={() => setActiveGame(null)}
+        onBalanceUpdate={(newBalance) => setBalance(newBalance)}
+      />
+    );
+  }
 
   // ============ WITHDRAW PAGE ============
   if (showWithdrawPage) {
@@ -515,7 +530,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           <div className="hp-section-title">{section.title}</div>
           <div className="hp-grid">
             {section.games.map((game, idx) => (
-              <div key={idx} className="hp-game" onClick={() => handleGameClick(game.name)}>
+              <div key={idx} className="hp-game" onClick={() => handleGameClick(game)}>
                 <span className="hp-star">★</span>
                 {game.tag && <span className="hp-tag">{game.tag}</span>}
                 <div className="hp-game-img" style={{ background: game.color }}>
