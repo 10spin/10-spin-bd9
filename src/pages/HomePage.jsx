@@ -5,107 +5,6 @@ import WithdrawPage from "./WithdrawPage";
 import GamePlay from "../components/GamePlay";
 import { supabase } from "../supabaseClient";
 
-const GAMES_DATA = [
-  {
-    id: "hot",
-    title: "🔥 গরম",
-    games: [
-      { name: "ম্যাজিক এস ওয়াইল্ড লক", provider: "JDB", color: "linear-gradient(135deg,#16a34a,#facc15)", icon: "🎩", tag: "2600X" },
-      { name: "মেগা হুইল", provider: "PP", color: "linear-gradient(135deg,#7c3aed,#ec4899)", icon: "🎡" },
-      { name: "সুপার এইস II", provider: "Jili", color: "linear-gradient(135deg,#ef4444,#f97316)", icon: "👑" },
-      { name: "ক্লোভার কয়েন 3x3", provider: "Jili", color: "linear-gradient(135deg,#16a34a,#f59e0b)", icon: "🪙" },
-      { name: "ফরচুন জেমস ২", provider: "Jili", color: "linear-gradient(135deg,#8b5cf6,#f59e0b)", icon: "🦁" },
-      { name: "আজটেক ধন", provider: "Pocket Games", color: "linear-gradient(135deg,#06b6d4,#3b82f6)", icon: "🏹" },
-      { name: "মাইনস", provider: "Jili", color: "linear-gradient(135deg,#2563eb,#16a34a)", icon: "💣" },
-      { name: "পিনাটা জয়", provider: "Pocket Games", color: "linear-gradient(135deg,#ec4899,#f59e0b)", icon: "🪅" },
-      { name: "সুগার ব্যাং ব্যাং", provider: "FA CHAI", color: "linear-gradient(135deg,#f59e0b,#a855f7)", icon: "🐷" },
-      { name: "মাস্টার টাইগার", provider: "Jili", color: "linear-gradient(135deg,#f97316,#16a34a)", icon: "🐯" },
-      { name: "পোকার কিং", provider: "Jili", color: "linear-gradient(135deg,#db2777,#7c3aed)", icon: "🃏" },
-      { name: "গেম লবি", provider: "9wickets", color: "linear-gradient(135deg,#f59e0b,#ec4899)", icon: "🏏" },
-    ],
-  },
-  {
-    id: "slot",
-    title: "🎰 স্লট",
-    games: [
-      { name: "গোল্ডেন গডেস", provider: "JILI", color: "linear-gradient(135deg,#b45309,#facc15)", icon: "👸" },
-      { name: "গ্রীন হিরো", provider: "SPRIBE", color: "linear-gradient(135deg,#15803d,#84cc16)", icon: "🦸" },
-      { name: "ফ্রুটParty", provider: "PG SOFT", color: "linear-gradient(135deg,#be185d,#f472b6)", icon: "🍹" },
-      { name: "জিন", provider: "FA CHAI", color: "linear-gradient(135deg,#1d4ed8,#60a5fa)", icon: "🧞" },
-      { name: "ম্যাজিক হ্যাট", provider: "SMARTSOFT", color: "linear-gradient(135deg,#0e7490,#22d3ee)", icon: "🎩" },
-      { name: "বাবল গার্ল", provider: "YES BINGO", color: "linear-gradient(135deg,#9333ea,#f472b6)", icon: "🫧" },
-      { name: "বক্সিং কিং", provider: "JDB", color: "linear-gradient(135deg,#991b1b,#f97316)", icon: "🥊" },
-      { name: "শার্লক", provider: "BIG TIME", color: "linear-gradient(135deg,#7c2d12,#d97706)", icon: "🔍" },
-      { name: "নিনজা", provider: "NAGA", color: "linear-gradient(135deg,#b45309,#dc2626)", icon: "🥷" },
-    ],
-  },
-  {
-    id: "fishing",
-    title: "🐟 ফিশিং",
-    games: [
-      { name: "ড্রাগন ফিশ", provider: "JILI", color: "linear-gradient(135deg,#0284c7,#38bdf8)", icon: "🐲" },
-      { name: "বিগ মাউথ", provider: "JDB", color: "linear-gradient(135deg,#0e7490,#ec4899)", icon: "🐠" },
-      { name: "লাকি ফিশারম্যান", provider: "Microgaming", color: "linear-gradient(135deg,#15803d,#facc15)", icon: "🎣" },
-      { name: "গোল্ডেন ফিশ", provider: "FA CHAI", color: "linear-gradient(135deg,#b45309,#facc15)", icon: "🐡" },
-      { name: "ড্রাগন বোট", provider: "Spadegaming", color: "linear-gradient(135deg,#1d4ed8,#06b6d4)", icon: "⛵" },
-      { name: "অক্টোপাস", provider: "BT GAMING", color: "linear-gradient(135deg,#dc2626,#f59e0b)", icon: "🐙" },
-      { name: "সি কিং", provider: "KA Gaming", color: "linear-gradient(135deg,#1e40af,#38bdf8)", icon: "🔱" },
-      { name: "গোল্ডেন কার্প", provider: "FunTa Gaming", color: "linear-gradient(135deg,#ca8a04,#fde047)", icon: "🐟" },
-      { name: "শার্ক", provider: "ASKME", color: "linear-gradient(135deg,#0f766e,#ef4444)", icon: "🦈" },
-    ],
-  },
-  {
-    id: "live",
-    title: "🎥 লাইভ",
-    games: [
-      { name: "Evolution লাইভ", provider: "Evolution", color: "linear-gradient(135deg,#4c1d95,#a855f7)", icon: "👩" },
-      { name: "Pragmatic লাইভ", provider: "Pragmatic", color: "linear-gradient(135deg,#1e3a8a,#3b82f6)", icon: "💃" },
-      { name: "Playtech লাইভ", provider: "Playtech", color: "linear-gradient(135deg,#475569,#94a3b8)", icon: "👱‍♀️" },
-      { name: "AE Sexy", provider: "AE", color: "linear-gradient(135deg,#7f1d1d,#f97316)", icon: "💋" },
-      { name: "Ezugi", provider: "Ezugi", color: "linear-gradient(135deg,#581c87,#c084fc)", icon: "🎥" },
-      { name: "SA Gaming", provider: "SA", color: "linear-gradient(135deg,#312e81,#818cf8)", icon: "🎙️" },
-      { name: "Microgaming লাইভ", provider: "Microgaming", color: "linear-gradient(135deg,#0c4a6e,#38bdf8)", icon: "🃏" },
-      { name: "Gameplay", provider: "Gameplay", color: "linear-gradient(135deg,#14532d,#22c55e)", icon: "🎲" },
-      { name: "SA Live", provider: "SA Gaming", color: "linear-gradient(135deg,#831843,#f472b6)", icon: "👑" },
-    ],
-  },
-  {
-    id: "sports",
-    title: "⚽ স্পোর্টস",
-    games: [
-      { name: "9Wickets", provider: "9Wickets", color: "linear-gradient(135deg,#1d4ed8,#38bdf8)", icon: "🏏" },
-      { name: "Lucky Sports", provider: "Lucky", color: "linear-gradient(135deg,#ea580c,#1d4ed8)", icon: "🏏" },
-      { name: "BTi Sports", provider: "BTi", color: "linear-gradient(135deg,#0369a1,#60a5fa)", icon: "⚽" },
-      { name: "Poly Sports", provider: "Poly", color: "linear-gradient(135deg,#dc2626,#3b82f6)", icon: "🏈" },
-      { name: "হর্স রেসিং", provider: "Racing", color: "linear-gradient(135deg,#78350f,#d97706)", icon: "🐎" },
-      { name: "FB Sports", provider: "FB", color: "linear-gradient(135deg,#111827,#374151)", icon: "⚽" },
-      { name: "SABA Sports", provider: "SABA", color: "linear-gradient(135deg,#0284c7,#7dd3fc)", icon: "⚽" },
-    ],
-  },
-  {
-    id: "esports",
-    title: "⚔️ ই-স্পোর্টস",
-    games: [
-      { name: "IA E-SPORTS", provider: "IA", color: "linear-gradient(135deg,#1e293b,#94a3b8)", icon: "👑" },
-      { name: "TFGAMING", provider: "TF", color: "linear-gradient(135deg,#7f1d1d,#dc2626)", icon: "🥷" },
-    ],
-  },
-  {
-    id: "cockfight",
-    title: "🐓 ককফাইট",
-    games: [
-      { name: "SV388 Cockfight", provider: "SV388", color: "linear-gradient(135deg,#7c2d12,#f59e0b)", icon: "🐓" },
-    ],
-  },
-  {
-    id: "poker",
-    title: "🃏 পোকার",
-    games: [
-      { name: "পোকার গেম", provider: "Poker", color: "linear-gradient(135deg,#ec4899,#f59e0b)", icon: "🃏" },
-    ],
-  },
-];
-
 const CATEGORIES = [
   { id: "hot", label: "গরম", icon: "🔥" },
   { id: "slot", label: "স্লট", icon: "🎰" },
@@ -137,7 +36,10 @@ const ACCOUNT_MENU = [
 const REFERRAL_BASE_URL = "https://10-spin-bd9.vercel.app";
 
 function HomePage({ user, onLogout, showWelcomeOnLoad }) {
-  const [activeTab, setActiveTab] = useState("hot");
+  const [activeTab, setActiveTab] = useState("all");
+  const [games, setGames] = useState([]);
+  const [gamesLoading, setGamesLoading] = useState(true);
+
   const [showWelcomePopup, setShowWelcomePopup] = useState(false);
   const [gamePopup, setGamePopup] = useState(null);
   const [referralLockPopup, setReferralLockPopup] = useState(false);
@@ -158,6 +60,25 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
 
   const username = user?.username || "user";
   const referralLink = `${REFERRAL_BASE_URL}/?ref=${username}`;
+
+  // ====== গেম লোড ======
+  useEffect(() => {
+    const loadGames = async () => {
+      setGamesLoading(true);
+      const { data, error } = await supabase
+        .from("games")
+        .select("*")
+        .eq("is_active", true)
+        .order("category", { ascending: true })
+        .order("sort_order", { ascending: true });
+
+      if (!error && data) {
+        setGames(data);
+      }
+      setGamesLoading(false);
+    };
+    loadGames();
+  }, []);
 
   useEffect(() => {
     if (showWelcomeOnLoad && !user?.has_deposited) {
@@ -205,15 +126,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     return () => clearInterval(interval);
   }, [username]);
 
-  const scrollToCategory = (catId) => {
-    setActiveTab(catId);
-    const el = document.getElementById(`section-${catId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
-
-  // ====== গেমে ক্লিক (দুই স্তরের লক + গেম ওপেন) ======
   const handleGameClick = (game) => {
     if (!hasDeposited) {
       setGamePopup(game.name);
@@ -274,7 +186,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     );
   }
 
-  // ============ WITHDRAW PAGE ============
   if (showWithdrawPage) {
     return (
       <WithdrawPage
@@ -284,7 +195,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     );
   }
 
-  // ============ REFERRAL PAGE ============
   if (showReferralPage) {
     return (
       <ReferralPage
@@ -294,7 +204,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     );
   }
 
-  // ============ DEPOSIT PAGE ============
   if (showDepositPage) {
     return (
       <DepositPage
@@ -410,6 +319,11 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   }
 
   // ============ HOME PAGE ============
+  const filteredGames =
+    activeTab === "all"
+      ? games
+      : games.filter((g) => g.category === activeTab);
+
   return (
     <div className="hp-root">
       <style>{`
@@ -436,15 +350,18 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .hp-section-title { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; color: #ffffff; margin-bottom: 10px; }
         .hp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
-        .hp-game { border-radius: 12px; overflow: hidden; position: relative; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); border: 1px solid #1e293b; transition: transform 0.15s ease; }
+        .hp-game { border-radius: 12px; overflow: hidden; position: relative; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); border: 1px solid #1e293b; transition: transform 0.15s ease; background: #111827; }
         .hp-game:active { transform: scale(0.97); }
 
-        .hp-game-img { height: 105px; display: flex; align-items: center; justify-content: center; font-size: 38px; position: relative; }
-        .hp-game-info { padding: 6px 4px; text-align: center; background: #111827; }
+        .hp-game-img { height: 110px; display: flex; align-items: center; justify-content: center; font-size: 38px; position: relative; overflow: hidden; }
+        .hp-game-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .hp-game-info { padding: 7px 5px; text-align: center; background: #111827; }
         .hp-game-name { font-size: 11px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .hp-game-provider { font-size: 9px; color: #94a3b8; margin-top: 2px; }
-        .hp-tag { position: absolute; top: 5px; right: 5px; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.65); color: #facc15; border: 1px solid #facc15; }
-        .hp-star { position: absolute; top: 5px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #cbd5e1; }
+        .hp-tag { position: absolute; top: 5px; right: 5px; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.65); color: #facc15; border: 1px solid #facc15; z-index: 2; }
+        .hp-star { position: absolute; top: 5px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #cbd5e1; z-index: 2; }
+
+        .hp-loading { text-align: center; padding: 40px 20px; color: #94a3b8; font-weight: 700; }
 
         .hp-bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #0f1722; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; align-items: center; z-index: 100; }
         .hp-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #94a3b8; font-size: 10px; font-weight: 700; cursor: pointer; flex: 1; }
@@ -468,11 +385,9 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .ref-headline { color: #facc15; font-size: 20px; font-weight: 900; line-height: 1.4; margin-bottom: 8px; text-shadow: 0 0 12px rgba(250, 204, 21, 0.6); }
         .ref-bonus-badge { display: inline-block; background: linear-gradient(135deg, #f59e0b, #dc2626); color: #fff; font-size: 18px; font-weight: 900; padding: 6px 18px; border-radius: 20px; margin-bottom: 12px; box-shadow: 0 4px 16px rgba(220, 38, 38, 0.5); }
         .ref-desc { color: #e2e8f0; font-size: 13px; font-weight: 700; line-height: 1.7; margin-bottom: 16px; }
-
         .ref-link-box { display: flex; align-items: center; gap: 6px; background: #0b1220; border: 1.5px solid #facc15; border-radius: 10px; padding: 10px 10px; margin-bottom: 12px; }
         .ref-link-input { flex: 1; background: transparent; border: none; color: #fde68a; font-size: 12px; font-weight: 700; outline: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .ref-copy-btn { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
-
         .ref-share-row { display: flex; justify-content: center; gap: 10px; margin-bottom: 16px; }
         .ref-share-btn { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff; border: none; cursor: pointer; text-decoration: none; box-shadow: 0 4px 12px rgba(0,0,0,0.45); }
         .ref-sh-fb { background: #1877f2; }
@@ -480,7 +395,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .ref-sh-wa { background: #25d366; }
         .ref-sh-tg { background: #229ed9; }
         .ref-sh-imo { background: #1e88e5; }
-
         .ref-close-btn { width: 100%; background: #475569; color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
 
         .notif-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; z-index: 40000; padding: 20px; }
@@ -513,11 +427,18 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       </div>
 
       <div className="hp-tabs">
+        <button
+          className={`hp-tab ${activeTab === "all" ? "active" : ""}`}
+          onClick={() => setActiveTab("all")}
+        >
+          <span className="hp-tab-icon">🎮</span>
+          সব গেম
+        </button>
         {CATEGORIES.map((cat) => (
           <button
             key={cat.id}
             className={`hp-tab ${activeTab === cat.id ? "active" : ""}`}
-            onClick={() => scrollToCategory(cat.id)}
+            onClick={() => setActiveTab(cat.id)}
           >
             <span className="hp-tab-icon">{cat.icon}</span>
             {cat.label}
@@ -525,16 +446,41 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         ))}
       </div>
 
-      {GAMES_DATA.map((section) => (
-        <div key={section.id} id={`section-${section.id}`} className="hp-section">
-          <div className="hp-section-title">{section.title}</div>
+      {gamesLoading ? (
+        <div className="hp-loading">গেম লোড হচ্ছে...</div>
+      ) : filteredGames.length === 0 ? (
+        <div className="hp-loading">এই ক্যাটাগরিতে কোনো গেম নেই।</div>
+      ) : (
+        <div className="hp-section">
+          <div className="hp-section-title">
+            <span>{activeTab === "all" ? "🎮" : CATEGORIES.find((c) => c.id === activeTab)?.icon}</span>
+            <span>
+              {activeTab === "all"
+                ? "সব গেম"
+                : CATEGORIES.find((c) => c.id === activeTab)?.label}
+            </span>
+          </div>
           <div className="hp-grid">
-            {section.games.map((game, idx) => (
-              <div key={idx} className="hp-game" onClick={() => handleGameClick(game)}>
+            {filteredGames.map((game) => (
+              <div
+                key={game.id}
+                className="hp-game"
+                onClick={() => handleGameClick(game)}
+              >
                 <span className="hp-star">★</span>
                 {game.tag && <span className="hp-tag">{game.tag}</span>}
-                <div className="hp-game-img" style={{ background: game.color }}>
-                  {game.icon}
+                <div
+                  className="hp-game-img"
+                  style={{
+                    background:
+                      game.color || "linear-gradient(135deg,#7c3aed,#ec4899)",
+                  }}
+                >
+                  {game.image_url ? (
+                    <img src={game.image_url} alt={game.name} />
+                  ) : (
+                    game.icon || "🎮"
+                  )}
                 </div>
                 <div className="hp-game-info">
                   <div className="hp-game-name">{game.name}</div>
@@ -544,7 +490,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             ))}
           </div>
         </div>
-      ))}
+      )}
 
       <div className="hp-bottom-nav">
         <div className="hp-nav-item active"><span className="hp-nav-icon">🏠</span>হোম</div>
@@ -618,12 +564,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             </div>
 
             <div className="ref-link-box">
-              <input
-                className="ref-link-input"
-                type="text"
-                value={referralLink}
-                readOnly
-              />
+              <input className="ref-link-input" type="text" value={referralLink} readOnly />
               <button className="ref-copy-btn" onClick={handleCopyLink}>
                 {copySuccess ? "✓ কপি হয়েছে" : "কপি করুন"}
               </button>
@@ -645,9 +586,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
                 className="ref-share-btn ref-sh-wa"
                 onClick={() =>
                   window.open(
-                    `https://wa.me/?text=${encodeURIComponent(
-                      "10 Spin এ যোগ দিন! " + referralLink
-                    )}`,
+                    `https://wa.me/?text=${encodeURIComponent("10 Spin এ যোগ দিন! " + referralLink)}`,
                     "_blank"
                   )
                 }
@@ -665,18 +604,12 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
               >
                 ✈
               </button>
-              <button
-                className="ref-share-btn ref-sh-msg"
-                onClick={handleShare}
-              >
+              <button className="ref-share-btn ref-sh-msg" onClick={handleShare}>
                 💬
               </button>
             </div>
 
-            <button
-              className="ref-close-btn"
-              onClick={() => setReferralLockPopup(false)}
-            >
+            <button className="ref-close-btn" onClick={() => setReferralLockPopup(false)}>
               বন্ধ করুন
             </button>
           </div>
