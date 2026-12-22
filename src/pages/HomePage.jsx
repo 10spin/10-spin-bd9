@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import DepositPage from "./DepositPage";
 import ReferralPage from "./ReferralPage";
+import WithdrawPage from "./WithdrawPage";
 import { supabase } from "../supabaseClient";
 
 const GAMES_DATA = [
@@ -142,6 +143,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [showAccountPage, setShowAccountPage] = useState(false);
   const [showDepositPage, setShowDepositPage] = useState(false);
   const [showReferralPage, setShowReferralPage] = useState(false);
+  const [showWithdrawPage, setShowWithdrawPage] = useState(false);
 
   const [notifications, setNotifications] = useState([]);
   const [activeNotif, setActiveNotif] = useState(null);
@@ -209,7 +211,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     }
   };
 
-  // ====== গেমে ক্লিক (দুই স্তরের লক) ======
   const handleGameClick = (gameName) => {
     if (!hasDeposited) {
       setGamePopup(gameName);
@@ -253,8 +254,20 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       setShowDepositPage(true);
     } else if (label === "বন্ধুদের আমন্ত্রণ জানান") {
       setShowReferralPage(true);
+    } else if (label === "উত্তোলন রেকর্ড") {
+      setShowWithdrawPage(true);
     }
   };
+
+  // ============ WITHDRAW PAGE ============
+  if (showWithdrawPage) {
+    return (
+      <WithdrawPage
+        user={{ ...user, balance, referral_unlocked: referralUnlocked }}
+        onBack={() => setShowWithdrawPage(false)}
+      />
+    );
+  }
 
   // ============ REFERRAL PAGE ============
   if (showReferralPage) {
@@ -349,7 +362,15 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             >
               জমা দিন
             </button>
-            <button className="acc-gold-btn">উত্তোলন</button>
+            <button
+              className="acc-gold-btn"
+              onClick={() => {
+                setShowAccountPage(false);
+                setShowWithdrawPage(true);
+              }}
+            >
+              উত্তোলন
+            </button>
             <button className="acc-gold-btn">আমার কার্ড</button>
           </div>
         </div>
