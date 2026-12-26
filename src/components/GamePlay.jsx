@@ -65,19 +65,6 @@ function playSound(type) {
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
       osc.start();
       osc.stop(ctx.currentTime + 0.5);
-
-      setTimeout(() => {
-        const osc2 = ctx.createOscillator();
-        const gain2 = ctx.createGain();
-        osc2.connect(gain2);
-        gain2.connect(ctx.destination);
-        osc2.frequency.value = 1320;
-        osc2.type = "triangle";
-        gain2.gain.setValueAtTime(0.1, ctx.currentTime);
-        gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-        osc2.start();
-        osc2.stop(ctx.currentTime + 0.6);
-      }, 150);
     } else if (type === "lose") {
       osc.frequency.value = 200;
       osc.type = "sawtooth";
@@ -231,6 +218,14 @@ function GenericSlotEngine({ game, user, onClose, onBalanceUpdate }) {
           })
           .eq("username", user.username);
 
+        await supabase.from("game_logs").insert({
+          username: user.username,
+          game_name: game?.name || "Slot",
+          bet_amount: bet,
+          win_amount: totalWin,
+          profit: totalWin - bet,
+        });
+
         if (onBalanceUpdate) onBalanceUpdate(finalBalance);
       } catch (err) {
         console.error("Save error:", err);
@@ -260,39 +255,28 @@ function GenericSlotEngine({ game, user, onClose, onBalanceUpdate }) {
       <style>{`
         * { margin: 0; padding: 0; box-sizing: border-box; }
         .gp-overlay { position: fixed; inset: 0; background: radial-gradient(circle at 50% 20%, #2a1206 0%, #050308 75%); z-index: 25000; display: flex; flex-direction: column; align-items: center; padding: 14px 12px 30px; overflow-y: auto; color: #fff; font-family: "Segoe UI", Roboto, sans-serif; }
-
         .gp-topbar { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
         .gp-close { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid #facc15; color: #facc15; font-size: 20px; cursor: pointer; }
         .gp-title { font-size: 17px; font-weight: 900; color: #facc15; text-align: center; flex: 1; }
-
         .gp-balance-card { width: 100%; max-width: 380px; background: linear-gradient(145deg, #1e1b4b, #0f0a2e); border: 2px solid #a855f7; border-radius: 14px; padding: 10px 16px; text-align: center; margin-bottom: 14px; box-shadow: 0 0 25px rgba(168, 85, 247, 0.3); }
         .gp-balance-label { font-size: 11px; color: #c4b5fd; font-weight: 700; }
         .gp-balance-value { font-size: 24px; font-weight: 900; color: #facc15; margin-top: 2px; }
-
         .gp-slot-frame { width: 100%; max-width: 380px; background: linear-gradient(145deg, #7c2d12, #431407 40%, #7c2d12); border-radius: 22px; padding: 16px; border: 3px solid #facc15; box-shadow: 0 0 40px rgba(250, 204, 21, 0.4), inset 0 0 30px rgba(0,0,0,0.6); position: relative; margin-bottom: 14px; }
-
         .gp-machine-header { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; }
         .gp-machine-title { font-size: 18px; font-weight: 900; color: #facc15; letter-spacing: 1px; text-shadow: 0 0 10px rgba(250, 204, 21, 0.7); }
-
         .gp-reels-wrapper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: #1c1917; padding: 8px; border-radius: 14px; border: 2px solid #b45309; position: relative; box-shadow: inset 0 0 20px rgba(0,0,0,0.8); }
-
         .gp-reel-col { display: flex; flex-direction: column; gap: 4px; }
-
         .gp-cell { height: 74px; border-radius: 8px; background: linear-gradient(145deg, #fef3c7, #fde68a); display: flex; align-items: center; justify-content: center; font-size: 40px; border: 2px solid #b45309; box-shadow: inset 0 2px 8px rgba(0,0,0,0.15); position: relative; transition: all 0.2s ease; }
         .gp-cell.spinning { animation: cellBlur 0.08s linear infinite; }
         .gp-cell.win-cell { border-color: #10b981; background: linear-gradient(145deg, #a7f3d0, #34d399); animation: winPulse 0.8s infinite ease-in-out; box-shadow: 0 0 20px rgba(16, 185, 129, 0.9); }
-
         .gp-multiplier-badge { position: absolute; top: -8px; right: -8px; background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; font-size: 12px; font-weight: 900; padding: 3px 8px; border-radius: 10px; border: 1.5px solid #fff; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.6); z-index: 5; }
-
         .gp-coin-rain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 26000; }
         .gp-coin { position: absolute; top: -60px; font-size: 28px; animation: coinFall 2.5s linear infinite; }
-
         .gp-win-banner { width: 100%; max-width: 380px; padding: 14px; border-radius: 16px; text-align: center; margin-bottom: 14px; animation: bannerPop 0.4s ease-out; }
         .gp-win-banner.win { background: linear-gradient(135deg, #064e3b, #059669); border: 2px solid #10b981; box-shadow: 0 0 30px rgba(16, 185, 129, 0.7); }
         .gp-win-banner.lose { background: linear-gradient(135deg, #1c1917, #0c0a09); border: 2px solid #57534e; }
         .gp-win-banner-title { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 4px; }
         .gp-win-banner-amount { font-size: 26px; font-weight: 900; color: #facc15; text-shadow: 0 0 15px rgba(250, 204, 21, 0.8); }
-
         .gp-bet-section { width: 100%; max-width: 380px; background: #111827; border: 1px solid #334155; border-radius: 16px; padding: 14px; }
         .gp-bet-label { font-size: 12px; font-weight: 800; color: #cbd5e1; margin-bottom: 6px; display: block; }
         .gp-bet-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -300,28 +284,22 @@ function GenericSlotEngine({ game, user, onClose, onBalanceUpdate }) {
         .gp-bet-currency { font-size: 16px; font-weight: 900; color: #facc15; }
         .gp-bet-input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 16px; font-weight: 900; }
         .gp-bet-input::placeholder { color: #64748b; }
-
         .gp-quick-btns { display: flex; gap: 6px; margin-bottom: 10px; }
         .gp-quick-btn { flex: 1; padding: 8px; border-radius: 8px; border: 1px solid #475569; background: #1e293b; color: #facc15; font-size: 12px; font-weight: 800; cursor: pointer; }
         .gp-quick-btn:active { background: #334155; }
-
         .gp-error { color: #f87171; font-size: 12px; font-weight: 700; text-align: center; margin-bottom: 8px; }
-
         .gp-spin-btn { width: 100%; padding: 15px; border: none; border-radius: 12px; background: linear-gradient(135deg, #f59e0b, #dc2626); color: #fff; font-size: 18px; font-weight: 900; cursor: pointer; box-shadow: 0 6px 22px rgba(245, 158, 11, 0.55); letter-spacing: 2px; }
         .gp-spin-btn:disabled { opacity: 0.6; cursor: not-allowed; }
         .gp-spin-btn:active:not(:disabled) { transform: scale(0.98); }
-
         .gp-autoplay-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
         .gp-autoplay-btn { background: transparent; border: 1px solid #475569; color: #cbd5e1; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
         .gp-autoplay-btn.active { background: #10b981; color: #fff; border-color: #10b981; }
-
         .gp-history { width: 100%; max-width: 380px; margin-top: 12px; background: #111827; border: 1px solid #334155; border-radius: 14px; padding: 10px 12px; }
         .gp-history-title { font-size: 12px; font-weight: 800; color: #94a3b8; margin-bottom: 6px; }
         .gp-history-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; padding: 3px 0; border-bottom: 1px solid #1e293b; }
         .gp-history-row:last-child { border-bottom: none; }
         .gp-history-win { color: #10b981; }
         .gp-history-lose { color: #f87171; }
-
         @keyframes cellBlur { 0% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-4px); opacity: 0.7; } 100% { transform: translateY(0); opacity: 1; } }
         @keyframes winPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
         @keyframes coinFall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(360deg); opacity: 0; } }
@@ -443,8 +421,12 @@ function GamePlay({ game, user, onClose, onBalanceUpdate }) {
   const engine = (game?.engine_type || "slot").toLowerCase();
   const name = (game?.name || "").toLowerCase();
 
-  // ===== SUPER ACE ENGINE =====
-  if (engine === "slot" && name.includes("super ace")) {
+  if (
+    engine === "slot" &&
+    (name.includes("super ace") ||
+      name.includes("সুপার এইস") ||
+      name.includes("সুপার এস"))
+  ) {
     return (
       <SuperAceEngine
         game={game}
@@ -455,7 +437,6 @@ function GamePlay({ game, user, onClose, onBalanceUpdate }) {
     );
   }
 
-  // ===== DEFAULT SLOT ENGINE =====
   return (
     <GenericSlotEngine
       game={game}
