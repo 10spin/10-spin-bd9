@@ -53,15 +53,12 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   const [activeNotif, setActiveNotif] = useState(null);
   const [balance, setBalance] = useState(Number(user?.balance ?? 0));
   const [hasDeposited, setHasDeposited] = useState(!!user?.has_deposited);
-  const [referralUnlocked, setReferralUnlocked] = useState(
-    !!user?.referral_unlocked
-  );
+  const [referralUnlocked, setReferralUnlocked] = useState(!!user?.referral_unlocked);
   const [copySuccess, setCopySuccess] = useState(false);
 
   const username = user?.username || "user";
   const referralLink = `${REFERRAL_BASE_URL}/?ref=${username}`;
 
-  // ====== গেম লোড ======
   useEffect(() => {
     const loadGames = async () => {
       setGamesLoading(true);
@@ -71,10 +68,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .eq("is_active", true)
         .order("category", { ascending: true })
         .order("sort_order", { ascending: true });
-
-      if (!error && data) {
-        setGames(data);
-      }
+      if (!error && data) setGames(data);
       setGamesLoading(false);
     };
     loadGames();
@@ -86,7 +80,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
     }
   }, [showWelcomeOnLoad, user?.has_deposited]);
 
-  // ====== REAL-TIME USER DATA & NOTIFICATIONS ======
   useEffect(() => {
     if (!username || username === "user") return;
 
@@ -148,14 +141,9 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
 
   const handleShare = async () => {
     const shareText = `🎰 10 Spin এ যোগ দিন! ফ্রি স্পিন ও বোনাস জিতুন!\nআমার রেফারেল লিংক: ${referralLink}`;
-
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: "10 Spin",
-          text: shareText,
-          url: referralLink,
-        });
+        await navigator.share({ title: "10 Spin", text: shareText, url: referralLink });
       } catch (err) {}
     } else {
       handleCopyLink();
@@ -163,15 +151,10 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
   };
 
   const handleMenuClick = (label) => {
-    if (label === "লগআউট") {
-      onLogout();
-    } else if (label === "জমা রেকর্ড") {
-      setShowDepositPage(true);
-    } else if (label === "বন্ধুদের আমন্ত্রণ জানান") {
-      setShowReferralPage(true);
-    } else if (label === "উত্তোলন রেকর্ড") {
-      setShowWithdrawPage(true);
-    }
+    if (label === "লগআউট") onLogout();
+    else if (label === "জমা রেকর্ড") setShowDepositPage(true);
+    else if (label === "বন্ধুদের আমন্ত্রণ জানান") setShowReferralPage(true);
+    else if (label === "উত্তোলন রেকর্ড") setShowWithdrawPage(true);
   };
 
   // ============ GAMEPLAY ============
@@ -191,6 +174,10 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       <WithdrawPage
         user={{ ...user, balance, referral_unlocked: referralUnlocked }}
         onBack={() => setShowWithdrawPage(false)}
+        onGoDeposit={() => {
+          setShowWithdrawPage(false);
+          setShowDepositPage(true);
+        }}
       />
     );
   }
@@ -221,12 +208,10 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
           * { margin: 0; padding: 0; box-sizing: border-box; }
           body { background-color: #f1f5f9; color: #0f172a; font-family: "Segoe UI", Roboto, sans-serif; }
           .acc-root { min-height: 100vh; background: #f1f5f9; padding-bottom: 30px; }
-
           .acc-topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: linear-gradient(135deg, #292524, #0c0a09); color: #fff; }
           .acc-back { font-size: 24px; cursor: pointer; color: #fff; background: none; border: none; }
           .acc-title { font-size: 17px; font-weight: 800; }
           .acc-topbar-spacer { width: 24px; }
-
           .acc-gold-card { margin: -10px 14px 0; border-radius: 20px; background: linear-gradient(135deg, #fde68a 0%, #f5d06f 45%, #d4a017 100%); padding: 18px 16px 16px; position: relative; overflow: hidden; box-shadow: 0 8px 22px rgba(212, 160, 23, 0.45); color: #3b2f0b; }
           .acc-gold-card::after { content: "⭐"; position: absolute; right: -6px; top: 36px; font-size: 110px; opacity: 0.35; color: #facc15; }
           .acc-signin-tag { position: absolute; top: 0; right: 0; background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 12px; border-bottom-left-radius: 12px; display: flex; align-items: center; gap: 4px; }
@@ -258,7 +243,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
 
         <div className="acc-gold-card">
           <div className="acc-signin-tag">☑ সাইন ইন ›</div>
-
           <div className="acc-profile-row">
             <div className="acc-avatar">👩</div>
             <div className="acc-info-col">
@@ -270,31 +254,13 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
               <div className="acc-join-date">যোগদান করেছেন: 2026-04-05</div>
             </div>
           </div>
-
           <div className="acc-balance-row">
             <div className="acc-balance">৳ {balance.toFixed(2)}</div>
             <div className="acc-refresh">↻</div>
           </div>
-
           <div className="acc-btn-row">
-            <button
-              className="acc-gold-btn"
-              onClick={() => {
-                setShowAccountPage(false);
-                setShowDepositPage(true);
-              }}
-            >
-              জমা দিন
-            </button>
-            <button
-              className="acc-gold-btn"
-              onClick={() => {
-                setShowAccountPage(false);
-                setShowWithdrawPage(true);
-              }}
-            >
-              উত্তোলন
-            </button>
+            <button className="acc-gold-btn" onClick={() => { setShowAccountPage(false); setShowDepositPage(true); }}>জমা দিন</button>
+            <button className="acc-gold-btn" onClick={() => { setShowAccountPage(false); setShowWithdrawPage(true); }}>উত্তোলন</button>
             <button className="acc-gold-btn">আমার কার্ড</button>
           </div>
         </div>
@@ -303,11 +269,7 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
 
         <div className="acc-menu-grid">
           {ACCOUNT_MENU.map((item, idx) => (
-            <div
-              key={idx}
-              className="acc-menu-item"
-              onClick={() => handleMenuClick(item.label)}
-            >
+            <div key={idx} className="acc-menu-item" onClick={() => handleMenuClick(item.label)}>
               {item.badge && <span className="acc-badge">{item.badge}</span>}
               <div className="acc-menu-icon-wrap">{item.icon}</div>
               <div className="acc-menu-label">{item.label}</div>
@@ -330,7 +292,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { background-color: #0b0e14; color: #fff; font-family: "Segoe UI", Roboto, sans-serif; }
         .hp-root { min-height: 100vh; background-color: #0b0e14; padding-bottom: 75px; }
-
         .hp-topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: linear-gradient(90deg, #0f1722, #111827); border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 50; }
         .hp-logo { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: 900; color: #facc15; text-shadow: 0 0 10px rgba(250, 204, 21, 0.6); }
         .hp-menu { font-size: 22px; color: #cbd5e1; }
@@ -338,21 +299,17 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .hp-wallet { display: flex; align-items: center; gap: 5px; background: #111827; border: 1px solid #334155; border-radius: 20px; padding: 5px 10px; font-size: 13px; font-weight: 800; color: #facc15; }
         .hp-wallet-dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block; }
         .hp-deposit-pill { background: transparent; color: #facc15; border: 1px solid #eab308; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; }
-
         .hp-tabs { display: flex; gap: 8px; padding: 10px 10px; overflow-x: auto; scrollbar-width: none; background: #0f1722; border-bottom: 1px solid #1e293b; }
         .hp-tabs::-webkit-scrollbar { display: none; }
         .hp-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 58px; background: transparent; border: none; padding: 4px 6px; color: #94a3b8; font-size: 11px; font-weight: 700; cursor: pointer; position: relative; }
         .hp-tab.active { color: #facc15; }
         .hp-tab.active::after { content: ""; position: absolute; bottom: -4px; width: 36px; height: 3px; background: #facc15; border-radius: 2px; }
         .hp-tab-icon { font-size: 20px; }
-
         .hp-section { padding: 14px 10px 4px; }
         .hp-section-title { display: flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 800; color: #ffffff; margin-bottom: 10px; }
         .hp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-
         .hp-game { border-radius: 12px; overflow: hidden; position: relative; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5); border: 1px solid #1e293b; transition: transform 0.15s ease; background: #111827; }
         .hp-game:active { transform: scale(0.97); }
-
         .hp-game-img { height: 110px; display: flex; align-items: center; justify-content: center; font-size: 38px; position: relative; overflow: hidden; }
         .hp-game-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .hp-game-info { padding: 7px 5px; text-align: center; background: #111827; }
@@ -360,26 +317,21 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .hp-game-provider { font-size: 9px; color: #94a3b8; margin-top: 2px; }
         .hp-tag { position: absolute; top: 5px; right: 5px; font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 6px; background: rgba(0,0,0,0.65); color: #facc15; border: 1px solid #facc15; z-index: 2; }
         .hp-star { position: absolute; top: 5px; left: 5px; width: 20px; height: 20px; border-radius: 50%; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; font-size: 10px; color: #cbd5e1; z-index: 2; }
-
         .hp-loading { text-align: center; padding: 40px 20px; color: #94a3b8; font-weight: 700; }
-
         .hp-bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #0f1722; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; align-items: center; z-index: 100; }
         .hp-nav-item { display: flex; flex-direction: column; align-items: center; gap: 2px; color: #94a3b8; font-size: 10px; font-weight: 700; cursor: pointer; flex: 1; }
         .hp-nav-item.active { color: #facc15; }
         .hp-nav-icon { font-size: 19px; }
         .hp-nav-center { width: 52px; height: 52px; border-radius: 50%; background: radial-gradient(circle, #10b981, #047857); display: flex; align-items: center; justify-content: center; margin-top: -24px; border: 4px solid #0b0e14; color: #fff; font-weight: 900; font-size: 20px; box-shadow: 0 0 16px rgba(16,185,129,0.6); }
-
         .hp-popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 30000; padding: 20px; }
         .hp-popup-box { width: 100%; max-width: 340px; background: linear-gradient(145deg, #1a1206, #0a0702); border: 2px solid #facc15; border-radius: 20px; padding: 26px 20px; text-align: center; box-shadow: 0 0 35px rgba(250, 204, 21, 0.5); animation: hpPopUp 0.35s ease-out; }
         .hp-popup-title { color: #fde68a; font-size: 16px; font-weight: 800; line-height: 1.7; margin: 12px 0 20px; }
         .hp-popup-btn-row { display: flex; gap: 10px; }
         .hp-popup-btn-deposit { flex: 1; background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 13px 8px; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; }
         .hp-popup-btn-cancel { flex: 1; background: #475569; color: #fff; border: none; padding: 13px 8px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
-
         .game-popup-box { width: 100%; max-width: 350px; background: linear-gradient(145deg, #1e1b4b, #0f0a2e); border: 2px solid #a855f7; border-radius: 22px; padding: 28px 22px; text-align: center; box-shadow: 0 0 40px rgba(168, 85, 247, 0.55); animation: hpPopUp 0.35s ease-out; }
         .game-popup-game-name { color: #c4b5fd; font-size: 14px; font-weight: 700; margin-bottom: 10px; }
         .game-popup-big-text { color: #facc15; font-size: 19px; font-weight: 900; line-height: 1.6; margin-bottom: 20px; text-shadow: 0 0 14px rgba(250, 204, 21, 0.5); }
-
         .ref-box { width: 100%; max-width: 370px; background: linear-gradient(145deg, #1e1b4b, #0f0a2e); border: 2px solid #facc15; border-radius: 22px; padding: 24px 18px 20px; text-align: center; box-shadow: 0 0 45px rgba(250, 204, 21, 0.45); animation: hpPopUp 0.35s ease-out; }
         .ref-top-icon { font-size: 46px; margin-bottom: 8px; }
         .ref-headline { color: #facc15; font-size: 20px; font-weight: 900; line-height: 1.4; margin-bottom: 8px; text-shadow: 0 0 12px rgba(250, 204, 21, 0.6); }
@@ -396,7 +348,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .ref-sh-tg { background: #229ed9; }
         .ref-sh-imo { background: #1e88e5; }
         .ref-close-btn { width: 100%; background: #475569; color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 800; cursor: pointer; }
-
         .notif-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: flex; align-items: center; justify-content: center; z-index: 40000; padding: 20px; }
         .notif-box { width: 100%; max-width: 350px; border-radius: 20px; padding: 26px 20px; text-align: center; animation: hpPopUp 0.35s ease-out; background: linear-gradient(145deg, #0f2e1e, #062116); border: 2px solid #10b981; box-shadow: 0 0 35px rgba(16, 185, 129, 0.5); }
         .notif-box.error { background: linear-gradient(145deg, #2e0f0f, #160606); border-color: #ef4444; box-shadow: 0 0 35px rgba(239, 68, 68, 0.5); }
@@ -406,7 +357,6 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         .notif-msg { font-size: 14px; font-weight: 700; line-height: 1.7; color: #f1f5f9; margin-bottom: 20px; }
         .notif-btn { width: 100%; border: none; padding: 13px; border-radius: 12px; font-size: 15px; font-weight: 900; cursor: pointer; background: linear-gradient(135deg, #10b981, #059669); color: #fff; }
         .notif-box.error .notif-btn { background: linear-gradient(135deg, #ef4444, #b91c1c); }
-
         @keyframes hpPopUp { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
       `}</style>
 
@@ -420,26 +370,17 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             <span className="hp-wallet-dot"></span>
             {balance.toFixed(2)}
           </div>
-          <button className="hp-deposit-pill" onClick={() => setShowDepositPage(true)}>
-            ডিপোজিট
-          </button>
+          <button className="hp-deposit-pill" onClick={() => setShowDepositPage(true)}>ডিপোজিট</button>
         </div>
       </div>
 
       <div className="hp-tabs">
-        <button
-          className={`hp-tab ${activeTab === "all" ? "active" : ""}`}
-          onClick={() => setActiveTab("all")}
-        >
+        <button className={`hp-tab ${activeTab === "all" ? "active" : ""}`} onClick={() => setActiveTab("all")}>
           <span className="hp-tab-icon">🎮</span>
           সব গেম
         </button>
         {CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            className={`hp-tab ${activeTab === cat.id ? "active" : ""}`}
-            onClick={() => setActiveTab(cat.id)}
-          >
+          <button key={cat.id} className={`hp-tab ${activeTab === cat.id ? "active" : ""}`} onClick={() => setActiveTab(cat.id)}>
             <span className="hp-tab-icon">{cat.icon}</span>
             {cat.label}
           </button>
@@ -454,28 +395,14 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
         <div className="hp-section">
           <div className="hp-section-title">
             <span>{activeTab === "all" ? "🎮" : CATEGORIES.find((c) => c.id === activeTab)?.icon}</span>
-            <span>
-              {activeTab === "all"
-                ? "সব গেম"
-                : CATEGORIES.find((c) => c.id === activeTab)?.label}
-            </span>
+            <span>{activeTab === "all" ? "সব গেম" : CATEGORIES.find((c) => c.id === activeTab)?.label}</span>
           </div>
           <div className="hp-grid">
             {filteredGames.map((game) => (
-              <div
-                key={game.id}
-                className="hp-game"
-                onClick={() => handleGameClick(game)}
-              >
+              <div key={game.id} className="hp-game" onClick={() => handleGameClick(game)}>
                 <span className="hp-star">★</span>
                 {game.tag && <span className="hp-tag">{game.tag}</span>}
-                <div
-                  className="hp-game-img"
-                  style={{
-                    background:
-                      game.color || "linear-gradient(135deg,#7c3aed,#ec4899)",
-                  }}
-                >
+                <div className="hp-game-img" style={{ background: game.color || "linear-gradient(135deg,#7c3aed,#ec4899)" }}>
                   {game.image_url ? (
                     <img src={game.image_url} alt={game.name} />
                   ) : (
@@ -510,18 +437,8 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
               প্রিয় গ্রাহক আপনি মোট ৳ {balance.toFixed(2)} টাকা জিতেছেন। পুরস্কারের টাকা দিয়ে বেটিং করতে আপনাকে সর্বনিম্ন ৩০০ টাকা ডিপোজিট করতে হবে।
             </div>
             <div className="hp-popup-btn-row">
-              <button
-                className="hp-popup-btn-deposit"
-                onClick={() => {
-                  setShowWelcomePopup(false);
-                  setShowDepositPage(true);
-                }}
-              >
-                ডিপোজিট
-              </button>
-              <button className="hp-popup-btn-cancel" onClick={() => setShowWelcomePopup(false)}>
-                বাতিল
-              </button>
+              <button className="hp-popup-btn-deposit" onClick={() => { setShowWelcomePopup(false); setShowDepositPage(true); }}>ডিপোজিট</button>
+              <button className="hp-popup-btn-cancel" onClick={() => setShowWelcomePopup(false)}>বাতিল</button>
             </div>
           </div>
         </div>
@@ -536,18 +453,8 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
               পুরস্কারের টাকা দিয়ে গেম খেলতে আপনাকে সর্বনিম্ন ৩০০ টাকা ডিপোজিট করে গেম আনলক করতে হবে
             </div>
             <div className="hp-popup-btn-row">
-              <button
-                className="hp-popup-btn-deposit"
-                onClick={() => {
-                  setGamePopup(null);
-                  setShowDepositPage(true);
-                }}
-              >
-                ডিপোজিট
-              </button>
-              <button className="hp-popup-btn-cancel" onClick={() => setGamePopup(null)}>
-                বাতিল
-              </button>
+              <button className="hp-popup-btn-deposit" onClick={() => { setGamePopup(null); setShowDepositPage(true); }}>ডিপোজিট</button>
+              <button className="hp-popup-btn-cancel" onClick={() => setGamePopup(null)}>বাতিল</button>
             </div>
           </div>
         </div>
@@ -562,56 +469,19 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
             <div className="ref-desc">
               ১ জন বন্ধুকে আমন্ত্রণ করুন আর জিতুন ৫০০ টাকা পুরস্কার! এবং সঙ্গে সঙ্গে উত্তোলন আনলক করুন। গেম প্রচার এবং আপনার লস রিকভারি করার জন্য আমরা দিচ্ছি এই স্পেশাল সুযোগ।
             </div>
-
             <div className="ref-link-box">
               <input className="ref-link-input" type="text" value={referralLink} readOnly />
               <button className="ref-copy-btn" onClick={handleCopyLink}>
                 {copySuccess ? "✓ কপি হয়েছে" : "কপি করুন"}
               </button>
             </div>
-
             <div className="ref-share-row">
-              <button
-                className="ref-share-btn ref-sh-fb"
-                onClick={() =>
-                  window.open(
-                    `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`,
-                    "_blank"
-                  )
-                }
-              >
-                f
-              </button>
-              <button
-                className="ref-share-btn ref-sh-wa"
-                onClick={() =>
-                  window.open(
-                    `https://wa.me/?text=${encodeURIComponent("10 Spin এ যোগ দিন! " + referralLink)}`,
-                    "_blank"
-                  )
-                }
-              >
-                ✆
-              </button>
-              <button
-                className="ref-share-btn ref-sh-tg"
-                onClick={() =>
-                  window.open(
-                    `https://t.me/share/url?url=${encodeURIComponent(referralLink)}`,
-                    "_blank"
-                  )
-                }
-              >
-                ✈
-              </button>
-              <button className="ref-share-btn ref-sh-msg" onClick={handleShare}>
-                💬
-              </button>
+              <button className="ref-share-btn ref-sh-fb" onClick={() => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}`, "_blank")}>f</button>
+              <button className="ref-share-btn ref-sh-wa" onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent("10 Spin এ যোগ দিন! " + referralLink)}`, "_blank")}>✆</button>
+              <button className="ref-share-btn ref-sh-tg" onClick={() => window.open(`https://t.me/share/url?url=${encodeURIComponent(referralLink)}`, "_blank")}>✈</button>
+              <button className="ref-share-btn ref-sh-msg" onClick={handleShare}>💬</button>
             </div>
-
-            <button className="ref-close-btn" onClick={() => setReferralLockPopup(false)}>
-              বন্ধ করুন
-            </button>
+            <button className="ref-close-btn" onClick={() => setReferralLockPopup(false)}>বন্ধ করুন</button>
           </div>
         </div>
       )}
@@ -619,21 +489,47 @@ function HomePage({ user, onLogout, showWelcomeOnLoad }) {
       {activeNotif && (
         <div className="notif-overlay">
           <div className={`notif-box ${activeNotif.type === "error" ? "error" : ""}`}>
-            <div className="notif-icon">
-              {activeNotif.type === "error" ? "⛔" : "🎉"}
-            </div>
+            <div className="notif-icon">{activeNotif.type === "error" ? "⛔" : "🎉"}</div>
             <div className="notif-title">{activeNotif.title}</div>
             <div className="notif-msg">{activeNotif.message}</div>
-            <button
-              className="notif-btn"
-              onClick={() => {
-                const rest = notifications.filter((n) => n.id !== activeNotif.id);
-                setNotifications(rest);
-                setActiveNotif(rest.length > 0 ? rest[0] : null);
-              }}
-            >
-              ঠিক আছে
-            </button>
+            {activeNotif.title?.includes("টার্নওভার") ? (
+              <div style={{ display: "flex", gap: 10 }}>
+                <button
+                  className="notif-btn"
+                  style={{ flex: 1 }}
+                  onClick={() => {
+                    const rest = notifications.filter((n) => n.id !== activeNotif.id);
+                    setNotifications(rest);
+                    setActiveNotif(rest.length > 0 ? rest[0] : null);
+                    setShowWithdrawPage(true);
+                  }}
+                >
+                  উত্তোলন
+                </button>
+                <button
+                  className="notif-btn"
+                  style={{ flex: 1, background: "#475569" }}
+                  onClick={() => {
+                    const rest = notifications.filter((n) => n.id !== activeNotif.id);
+                    setNotifications(rest);
+                    setActiveNotif(rest.length > 0 ? rest[0] : null);
+                  }}
+                >
+                  বাতিল
+                </button>
+              </div>
+            ) : (
+              <button
+                className="notif-btn"
+                onClick={() => {
+                  const rest = notifications.filter((n) => n.id !== activeNotif.id);
+                  setNotifications(rest);
+                  setActiveNotif(rest.length > 0 ? rest[0] : null);
+                }}
+              >
+                ঠিক আছে
+              </button>
+            )}
           </div>
         </div>
       )}
